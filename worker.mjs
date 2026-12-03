@@ -1,3 +1,4 @@
+import { bucketFields, validateBucketUpdate } from './bucket-lists.mjs';
 const eventSubmissionsEnabled = false;
 var __freeze = Object.freeze;
 var __defProp = Object.defineProperty;
@@ -792,7 +793,7 @@ var web_default = `<!DOCTYPE html>
 <dialog id="manageDialog" style="width:min(760px,calc(100% - 24px))" class="rounded-2xl bg-zinc-950 text-zinc-100 border border-zinc-700 p-5 max-h-[90dvh]">
  <div class="flex justify-between gap-3"><h2 class="font-bold text-lg">My Events</h2><button type="button" id="closeManage" class="p-2" aria-label="Close event management">\u2715</button></div>
  <p id="manageStatus" role="status" class="my-3 text-cyan-300 text-sm"></p>
- <div class="flex flex-wrap gap-2 my-3"><button id="showSaved" type="button" class="bg-teal-700 rounded-lg p-2 text-sm">\u2665 Saved Events</button><button id="showMine" type="button" class="bg-zinc-800 rounded-lg p-2 text-sm">My Submissions</button></div>
+ <div class="flex flex-wrap gap-2 my-3"><button id="showSaved" type="button" class="bg-teal-700 rounded-lg p-2 text-sm">My 904 Bucket Lists</button><button id="showMine" type="button" class="bg-zinc-800 rounded-lg p-2 text-sm">My Submissions</button></div>
  <div id="ownerControls" class="hidden my-3 flex flex-wrap gap-2"><a href="/sponsor-admin" class="bg-teal-700 rounded-lg p-2 text-sm">Sponsor administration</a><a href="/owner-dashboard" class="bg-teal-700 rounded-lg p-2 text-sm">Owner Dashboard</a><button id="showReview" class="bg-teal-700 rounded-lg p-2 text-sm">Review submissions</button><button type="button" data-owner-scan class="rounded-lg bg-zinc-800 px-3 py-2 text-sm">Scan sources now</button><button id="checkStripe" type="button" class="bg-zinc-800 rounded-lg p-2 text-sm">Check Stripe connection</button><button id="showReports" class="bg-zinc-800 rounded-lg p-2 text-sm">Issue reports</button></div>
  <div id="manageItems" class="space-y-3"></div>
 </dialog>
@@ -1941,6 +1942,7 @@ var web_default = `<!DOCTYPE html>
         if(!admin){updatePendingReview([]);return [];}
         const data=await appRequest('/api/admin/submissions');updatePendingReview(data.items);return data.items;
       }
+      let bucketFilter='', completionFilter='all';
       async function load(){
         for(const [id,value] of [['showSaved','saved'],['showMine','mine'],['showReview','review'],['showReports','reports']])document.getElementById(id).setAttribute('aria-pressed',String(mode===value));
         if(mode==='mine')try{await appRequest('/api/payments/sync','POST',{});}catch{}
@@ -1948,7 +1950,24 @@ var web_default = `<!DOCTYPE html>
         try{
           if(mode==='saved'){
             const data=await loadSavedEvents();status(data.items.length?'Saved Events ('+data.items.length+')':'No saved events yet. Tap \u2661 Save on a listing to keep it here.');
-            const items=[...data.items].sort((a,b)=>(Date.parse(a.event.start)||Infinity)-(Date.parse(b.event.start)||Infinity));
+            const tools=document.createElement('div');tools.className='flex flex-wrap gap-2 items-center';
+            const intro=document.createElement('p');intro.textContent='Your private lists. Mark experiences completed or share a shortlist with friends.';intro.className='text-sm text-zinc-400';target.append(intro);
+            const listSelect=document.createElement('select');listSelect.className='rounded-lg bg-zinc-800 p-2';listSelect.setAttribute('aria-label','Filter bucket list');
+            const names=[...new Set(data.items.map(i=>i.bucket||'My Bucket List'))].sort();
+            if(bucketFilter&&!names.includes(bucketFilter))bucketFilter='';
+            for(const name of ['',...names]){const o=document.createElement('option');o.value=name;o.textContent=name||'All lists';listSelect.append(o);}listSelect.value=bucketFilter;
+            listSelect.onchange=()=>{bucketFilter=listSelect.value;load();};
+            const progress=document.createElement('select');progress.className='rounded-lg bg-zinc-800 p-2';progress.setAttribute('aria-label','Experience status');
+            for(const [value,label] of [['all','All experiences'],['planned','Want to go'],['completed','Completed']]){const o=document.createElement('option');o.value=value;o.textContent=label;progress.append(o);}progress.value=completionFilter;
+            progress.onchange=()=>{completionFilter=progress.value;load();};tools.append(listSelect,progress);target.append(tools);
+            const items=data.items.filter(i=>(!bucketFilter||(i.bucket||'My Bucket List')===bucketFilter)&&(completionFilter==='all'||(completionFilter==='completed'?!!i.completed_at:!i.completed_at))).sort((a,b)=>(Date.parse(a.event.start)||Infinity)-(Date.parse(b.event.start)||Infinity));
+            const completed=data.items.filter(i=>i.completed_at).length;status(items.length+' shown | '+completed+' of '+data.items.length+' experiences completed');
+            if(!items.length){const empty=document.createElement('p');empty.textContent='No items match. Save listings or change the filters to build your list.';target.append(empty);}
+            if(items.length)tools.append(button('Share this shortlist',async()=>{
+              const lines=[bucketFilter||'My 904 shortlist',...items.map(i=>[i.event.title,i.event.time_range,i.event.location_name,i.completed_at?'Completed':'Want to go',String(i.event.source_url||'').startsWith('https://')?i.event.source_url:''].filter(Boolean).join(' - ')),'Explore more: '+location.origin];
+              const text=lines.join('\\n');
+              try{if(navigator.share)await navigator.share({title:bucketFilter||'My 904 shortlist',text});else if(navigator.clipboard){await navigator.clipboard.writeText(text);status('Shortlist copied. Paste it into a message to friends.');}else{const copy=document.createElement('textarea');copy.value=text;copy.readOnly=true;copy.setAttribute('aria-label','Shortlist to copy');copy.className='w-full bg-zinc-800 p-3';target.prepend(copy);copy.focus();copy.select();status('Copy the selected shortlist and send it to friends.');}}catch(error){if(error.name!=='AbortError')status('Sharing failed. Please try again.');}
+            }));
             const ended=items.filter(item=>item.state==='Ended');let past;
             if(ended.length){past=document.createElement('details');past.className='space-y-3';const summary=document.createElement('summary');summary.textContent='Past saved events ('+ended.length+')';summary.className='cursor-pointer text-zinc-400 py-3';past.append(summary);}
             for(const item of items){
@@ -1959,7 +1978,12 @@ var web_default = `<!DOCTYPE html>
               if(item.state==='Upcoming / ongoing')actions.append(button('View on map',()=>{manage.close();openEventById(item.id);}));
               if(item.event.source_url){try{const url=new URL(item.event.source_url);if(url.protocol==='https:'){const a=document.createElement('a');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent='View official source';a.className='rounded-lg bg-zinc-800 px-3 py-2 text-sm text-cyan-300';actions.append(a);}}catch{}}
               actions.append(button('\u2665 Remove',async()=>{try{await savedRequest('DELETE',item.id);savedEventIds.delete(item.id);syncSavedButtons();await load();}catch(error){status(error.message);}}));
-              card.append(title,detail,actions);(item.state==='Ended'?past:target).append(card);
+              const listLabel=document.createElement('label');listLabel.className='block text-sm';listLabel.textContent='List name';
+              const listName=document.createElement('input');listName.value=item.bucket||'My Bucket List';listName.maxLength=60;listName.className='block w-full rounded-lg bg-zinc-800 p-2';listName.setAttribute('aria-label','List name for '+item.event.title);listLabel.append(listName);
+              const completeLabel=document.createElement('label');completeLabel.className='flex gap-2 items-center text-sm';const complete=document.createElement('input');complete.type='checkbox';complete.checked=!!item.completed_at;completeLabel.append(complete,document.createTextNode('Completed this experience'));
+              const save=button('Save list and status',async()=>{save.disabled=true;try{await appRequest('/api/saved-events','PATCH',{id:item.id,bucket:listName.value,completed:complete.checked});await load();}catch(error){status(error.message);save.disabled=false;}});actions.prepend(save);
+              const badge=document.createElement('p');badge.className='text-sm text-cyan-300';badge.textContent=(item.bucket||'My Bucket List')+' | '+(item.completed_at?'Completed (self-reported)':'Want to go');
+              card.append(title,detail,badge,listLabel,completeLabel,actions);(item.state==='Ended'?past:target).append(card);
             }
             if(past)target.append(past);
             return;
@@ -3446,11 +3470,11 @@ async function savedRoute(request, env) {
     const items = /* @__PURE__ */ new Map();
     for (const r of rows.results) {
       const saved = JSON.parse(r.value), current2 = byId.get(saved.id), event3 = current2 || discoveryEvent(r.current_payload ? JSON.parse(r.current_payload) : saved.event), id2 = current2?.id || saved.id, key3 = event3.kind === "place" ? id2 : eventIdentity(event3);
-      if (!items.has(key3)) items.set(key3, { id: id2, saved_at: saved.saved_at, event: event3, state: event3.kind === "place" ? "Official source link" : Date.parse(event3.end) <= Date.now() ? "Ended" : current2 ? "Upcoming / ongoing" : "No longer listed" });
+      if (!items.has(key3)) items.set(key3, { id: id2, saved_at: saved.saved_at, ...bucketFields(saved), event: event3, state: event3.kind === "place" ? "Official source link" : Date.parse(event3.end) <= Date.now() ? "Ended" : current2 ? "Upcoming / ongoing" : "No longer listed" });
     }
     return json4({ items: [...items.values()] });
   }
-  if (!["POST", "DELETE"].includes(request.method)) return json4({ error: "Method not allowed." }, 405);
+  if (!["POST", "DELETE", "PATCH"].includes(request.method)) return json4({ error: "Method not allowed." }, 405);
   if (request.headers.get("origin") && request.headers.get("origin") !== url.origin) return json4({ error: "Request origin does not match." }, 403);
   if (!request.headers.get("content-type")?.includes("application/json")) return json4({ error: "JSON required." }, 415);
   const raw = await request.text();
@@ -3466,6 +3490,18 @@ async function savedRoute(request, env) {
   const current = byId.get(id);
   if (current) id = current.id;
   const key2 = prefix + id;
+  if (request.method === "PATCH") {
+    const update = validateBucketUpdate(body2);
+    if (update.error) return json4({ error: update.error }, 400);
+    const owned = (await db.prepare("SELECT key,value FROM app_state WHERE key>=? AND key<?").bind(prefix, prefix + "\uFFFF").all()).results;
+    const matches = owned.filter(r => {
+      const item = JSON.parse(r.value);
+      return item.id === id || current && (current.alias_ids.includes(item.id) || eventIdentity(item.event) === eventIdentity(current));
+    });
+    if (!matches.length) return json4({ error: "Save this item before adding it to a list." }, 404);
+    await db.batch(matches.map(r => db.prepare("UPDATE app_state SET value=json_set(value,'$.bucket',?,'$.completed_at',?) WHERE key=?").bind(update.bucket, update.completed_at, r.key)));
+    return json4({ updated: true, ...update });
+  }
   if (request.method === "DELETE") {
     const owned = (await db.prepare("SELECT key,value FROM app_state WHERE key>=? AND key<?").bind(prefix, prefix + "\uFFFF").all()).results;
     const matches = owned.filter((r) => {
