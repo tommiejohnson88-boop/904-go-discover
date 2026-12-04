@@ -1,8 +1,8 @@
 export const APP_RELEASE = Object.freeze({
- id: '2026-12-shared-plans-v1', trainingRevision: 3,
+ id: '2026-12-discovery-feed-v1', trainingRevision: 4,
  publishedAt: '2026-12-04T00:00:00Z',
  title: 'App update and new training',
- body: 'Plan With Friends is here. Share an outing shortlist, vote together, and choose your plan. See the updated training.',
+ body: 'Local Discovery is here. Explore spotlights, videos, and fresh listing cards, then save ideas for your next outing. New training is available.',
  url: '/training?updates=1'
 });
 export function releaseEligible(settings, delivered, now = Date.now()) {
