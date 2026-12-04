@@ -27,6 +27,7 @@ export function refineEventCategories(event,labels) {
  if (/\b(?:\d+\s*k|marathon|trail races?)\b/i.test(title)&&/\b(?:race|run|trail|marathon)\b/i.test(title)){add('outdoors','Running activity');choose('tournaments','Organized race');}
  if (/\b(?:car (?:meet|show)|cruise[ -]?in|monster trucks?)\b/i.test(title)){choose('special_events','Automotive exhibition or gathering');drop('fishing_watersports');if(!realGame)drop('sports');}
  if (/\b(?:pirate voyage|sailing|regatta|kayak(?:ing)?|paddleboard|boat tour|sunset cruise)\b/i.test(title))add('fishing_watersports','Explicit activity on the water');
+ if(/\b(?:surf(?:ing)? (?:contest|competition|and skate event)|surf and skate event)\b/i.test(title+' '+description)){choose('sports','Explicit surf/skate sporting event');add('fishing_watersports','Surfing activity');}
  if (/\b(?:bar hop|pub crawl|bar crawl|rave)\b/i.test(title+' '+description)&&!instruction){choose('social_nightlife','Explicit nightlife activity');if(/\b(?:bar hop|pub crawl|bar crawl)\b/i.test(title+' '+description))add('food_drink','Bar or tasting outing');}
  if (/\b(?:oyster roast|nights of pints|holiday tea|cookie stroll)\b/i.test(title))choose('food_drink','Explicit food or beverage event');
  if (/\b(?:nights of lights|holiday light|tree lighting|menorah lighting|chanukah|hanukkah|christmas tree|christmas in the village|holidays on|walk through bethlehem)\b/i.test(title))choose('special_events','Seasonal celebration');
