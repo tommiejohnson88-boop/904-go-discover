@@ -2599,7 +2599,7 @@ $('logoUpload').onchange=async function(){
   logoObjectURL=URL.createObjectURL(file);const image=new Image();image.src=logoObjectURL;await image.decode();
   if(!image.naturalWidth||!image.naturalHeight||image.naturalWidth*image.naturalHeight>40000000)throw Error('Choose an image with fewer than 40 million pixels.');
   const scale=Math.min(1,1024/image.naturalWidth,1024/image.naturalHeight);const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
-  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  let blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));while(blob && blob.size>512*1024 && Math.max(canvas.width,canvas.height)>128){canvas.width=Math.max(1,Math.floor(canvas.width*.75));canvas.height=Math.max(1,Math.floor(canvas.height*.75));canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));}
   if(!blob||blob.size>512*1024)throw Error('This image is too detailed. Choose a simpler or smaller logo.');
   const response=await fetch('/api/admin/sponsor-logos',{method:'POST',headers:{'Content-Type':'image/png'},body:blob});const result=await response.json();if(!response.ok)throw Error(result.error||'Logo upload failed.');
   $('editor').elements.logo.value=result.url;logoPreview();$('logoHelp').textContent=file.name+' uploaded. Save sponsor to apply it.';$('status').textContent='Logo uploaded. Complete the form and save sponsor.';
@@ -2607,8 +2607,8 @@ $('logoUpload').onchange=async function(){
  finally{if(logoObjectURL)URL.revokeObjectURL(logoObjectURL);logoObjectURL=null;logoBusy=false;buttons.forEach(b=>b.disabled=false);$('new').disabled=false;this.disabled=false;}
 };
 
-async function save(body){$('status').textContent='Saving\u2026';try{const r=await fetch('/api/admin/sponsors',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,revision:data.revision})});const d=await r.json();if(!r.ok)throw Error(d.error);await load();$('status').textContent='Saved. No billing was activated.';return true;}catch(e){$('status').textContent=e.message;return false;}}
-$('editor').onsubmit=async e=>{e.preventDefault();if(logoBusy)return;if(!e.target.elements.logo.value){$('status').textContent='Upload a sponsor logo before saving.';$('logoUpload').focus();return;}const s=Object.fromEntries(new FormData(e.target));s.owner_operated=e.target.elements.owner_operated.value==='true';for(const k of ['tier','reference_value','invoice_amount'])s[k]=Number(s[k]);for(const k of ['starts_at','ends_at'])s[k]=s[k]?new Date(s[k]).toISOString():null;if(await save({action:'save',sponsor:s}))editor(data.sponsors.find(x=>x.id===s.id));};
+async function save(body){$('status').textContent='Saving\u2026';try{const r=await fetch('/api/admin/sponsors',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,revision:data.revision})});const d=await r.json();if(!r.ok)throw Error(d.error);await load();$('status').textContent='Saved. No billing was activated.';return d;}catch(e){$('status').textContent=e.message;return false;}}
+$('editor').onsubmit=async e=>{e.preventDefault();if(logoBusy)return;if(!e.target.elements.logo.value){$('status').textContent='Upload a sponsor logo before saving.';$('logoUpload').focus();return;}const s=Object.fromEntries(new FormData(e.target));s.owner_operated=e.target.elements.owner_operated.value==='true';for(const k of ['tier','reference_value','invoice_amount'])s[k]=Number(s[k]);for(const k of ['starts_at','ends_at'])s[k]=s[k]?new Date(s[k]).toISOString():null;const result=await save({action:'save',sponsor:s});if(result){const saved=data.sponsors.find(x=>x.id===result.savedId);if(saved)editor(saved);}};
 $('bid').onsubmit=async e=>{e.preventDefault();const b=Object.fromEntries(new FormData(e.target));b.tier=Number(b.tier);b.amount=Number(b.amount);b.starts_at=new Date(b.starts_at).toISOString();b.ends_at=new Date(b.ends_at).toISOString();if(await save({action:'bid',bid:b}))e.target.reset();};
 $('sponsors').onclick=e=>{const b=e.target.closest('[data-edit]');if(b){editor(data.sponsors.find(s=>s.id===b.dataset.edit));$('formTitle').scrollIntoView({block:'start'});}};$('bids').onclick=e=>{const b=e.target.closest('[data-bid]');if(b)save({action:'bid_status',id:b.dataset.bid,status:b.dataset.status});};$('new').onclick=$('cancel').onclick=()=>editor();$('reload').onclick=load;$('editor').elements.owner_operated.onchange=ownerChange;
 $('export').onclick=()=>{const cell=x=>'"'+String(x).replace(/^[=+@-]/,"'").replace(/"/g,'""')+'"';const csv=[['date_eastern','sponsor_id','sponsor','tier','placement','slot','category','viewable_impressions','clicks','ctr_percent'],...data.report.map(r=>[r.day,r.id,r.name,r.tier,r.placement,r.slot,r.category,r.impressions,r.clicks,r.ctr])].map(r=>r.map(cell).join(',')).join('\r
@@ -2635,7 +2635,7 @@ $('logoUpload').onchange=async function(){
   logoObjectURL=URL.createObjectURL(file);const image=new Image();image.src=logoObjectURL;await image.decode();
   if(!image.naturalWidth||!image.naturalHeight||image.naturalWidth*image.naturalHeight>40000000)throw Error('Choose an image with fewer than 40 million pixels.');
   const scale=Math.min(1,1024/image.naturalWidth,1024/image.naturalHeight);const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
-  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  let blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));while(blob && blob.size>512*1024 && Math.max(canvas.width,canvas.height)>128){canvas.width=Math.max(1,Math.floor(canvas.width*.75));canvas.height=Math.max(1,Math.floor(canvas.height*.75));canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));}
   if(!blob||blob.size>512*1024)throw Error('This image is too detailed. Choose a simpler or smaller logo.');
   const response=await fetch('/api/admin/sponsor-logos',{method:'POST',headers:{'Content-Type':'image/png'},body:blob});const result=await response.json();if(!response.ok)throw Error(result.error||'Logo upload failed.');
   $('editor').elements.logo.value=result.url;logoPreview();$('logoHelp').textContent=file.name+' uploaded. Save sponsor to apply it.';$('status').textContent='Logo uploaded. Complete the form and save sponsor.';
@@ -2643,8 +2643,8 @@ $('logoUpload').onchange=async function(){
  finally{if(logoObjectURL)URL.revokeObjectURL(logoObjectURL);logoObjectURL=null;logoBusy=false;buttons.forEach(b=>b.disabled=false);$('new').disabled=false;this.disabled=false;}
 };
 
-async function save(body){$('status').textContent='Saving\u2026';try{const r=await fetch('/api/admin/sponsors',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,revision:data.revision})});const d=await r.json();if(!r.ok)throw Error(d.error);await load();$('status').textContent='Saved. No billing was activated.';return true;}catch(e){$('status').textContent=e.message;return false;}}
-$('editor').onsubmit=async e=>{e.preventDefault();if(logoBusy)return;if(!e.target.elements.logo.value){$('status').textContent='Upload a sponsor logo before saving.';$('logoUpload').focus();return;}const s=Object.fromEntries(new FormData(e.target));s.owner_operated=e.target.elements.owner_operated.value==='true';for(const k of ['tier','reference_value','invoice_amount'])s[k]=Number(s[k]);for(const k of ['starts_at','ends_at'])s[k]=s[k]?new Date(s[k]).toISOString():null;if(await save({action:'save',sponsor:s}))editor(data.sponsors.find(x=>x.id===s.id));};
+async function save(body){$('status').textContent='Saving\u2026';try{const r=await fetch('/api/admin/sponsors',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,revision:data.revision})});const d=await r.json();if(!r.ok)throw Error(d.error);await load();$('status').textContent='Saved. No billing was activated.';return d;}catch(e){$('status').textContent=e.message;return false;}}
+$('editor').onsubmit=async e=>{e.preventDefault();if(logoBusy)return;if(!e.target.elements.logo.value){$('status').textContent='Upload a sponsor logo before saving.';$('logoUpload').focus();return;}const s=Object.fromEntries(new FormData(e.target));s.owner_operated=e.target.elements.owner_operated.value==='true';for(const k of ['tier','reference_value','invoice_amount'])s[k]=Number(s[k]);for(const k of ['starts_at','ends_at'])s[k]=s[k]?new Date(s[k]).toISOString():null;const result=await save({action:'save',sponsor:s});if(result){const saved=data.sponsors.find(x=>x.id===result.savedId);if(saved)editor(saved);}};
 $('bid').onsubmit=async e=>{e.preventDefault();const b=Object.fromEntries(new FormData(e.target));b.tier=Number(b.tier);b.amount=Number(b.amount);b.starts_at=new Date(b.starts_at).toISOString();b.ends_at=new Date(b.ends_at).toISOString();if(await save({action:'bid',bid:b}))e.target.reset();};
 $('sponsors').onclick=e=>{const b=e.target.closest('[data-edit]');if(b){editor(data.sponsors.find(s=>s.id===b.dataset.edit));$('formTitle').scrollIntoView({block:'start'});}};$('bids').onclick=e=>{const b=e.target.closest('[data-bid]');if(b)save({action:'bid_status',id:b.dataset.bid,status:b.dataset.status});};$('new').onclick=$('cancel').onclick=()=>editor();$('reload').onclick=load;$('editor').elements.owner_operated.onchange=ownerChange;
 $('export').onclick=()=>{const cell=x=>'"'+String(x).replace(/^[=+@-]/,"'").replace(/"/g,'""')+'"';const csv=[['date_eastern','sponsor_id','sponsor','tier','placement','slot','category','viewable_impressions','clicks','ctr_percent'],...data.report.map(r=>[r.day,r.id,r.name,r.tier,r.placement,r.slot,r.category,r.impressions,r.clicks,r.ctr])].map(r=>r.map(cell).join(',')).join('\\r\\n');const a=document.createElement('a');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.href=url;a.download='904-sponsor-performance.csv';a.click();URL.revokeObjectURL(url);};editor();load();
@@ -2793,6 +2793,7 @@ async function sponsorRoute(request, env, owner) {
   try {
     if (body2.revision !== r.revision) return json3({ error: "Sponsorship data changed. Reload before saving." }, 409);
     let next;
+    let savedId;
     if (body2.action === "save") {
       const existing = r.sponsors.find((s2) => s2.id === body2.sponsor?.id);
       const s = validateSponsor({ ...body2.sponsor, id: existing?.id || crypto.randomUUID() });
@@ -2800,6 +2801,7 @@ async function sponsorRoute(request, env, owner) {
         s.owner_operated = true;
         s.invoice_amount = 0;
       }
+      savedId=s.id;
       const sponsors = existing ? r.sponsors.map((x) => x.id === s.id ? s : x) : [...r.sponsors, s];
       checkInventory(sponsors);
       next = { ...r, sponsors, history: [...r.history, { at: (/* @__PURE__ */ new Date()).toISOString(), action: existing ? "updated" : "created", id: s.id, before: existing || null, after: s }] };
@@ -2815,7 +2817,7 @@ async function sponsorRoute(request, env, owner) {
     next.billing_enabled = false;
     const update = await db.prepare("UPDATE app_state SET value=? WHERE key=? AND value=?").bind(JSON.stringify(next), KEY, JSON.stringify(r)).run();
     if (!update.meta.changes) return json3({ error: "Sponsorship data changed. Reload before saving." }, 409);
-    return json3({ ok: true, revision: next.revision });
+    return json3({ ok: true, revision: next.revision, savedId });
   } catch (e) {
     return json3({ error: e.message }, 400);
   }
