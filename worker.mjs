@@ -1,3 +1,4 @@
+import { listingInviteRoute } from './listing-invites.mjs';
 import { discoveryFeedRoute } from './discovery-feed.mjs';
 import { sharedPlansRoute, eraseSharedPlans } from './shared-plans.mjs';
 import { APP_RELEASE, releaseEligible } from './app-release.mjs';
@@ -1358,7 +1359,7 @@ var web_default = `<!DOCTYPE html>
             <p class="text-xs text-zinc-400 line-clamp-2 mt-1 leading-relaxed">\${escapeHTML(ev.description)}</p>
             \${newListingAddedLine(ev)}
 
-            <p class="mt-2 text-xs text-zinc-400">\${escapeHTML(ev.time_range)} \${ev.source_url ? \`\xB7 <a onclick="event.stopPropagation()" class="text-cyan-400 underline" target="_blank" rel="noopener noreferrer" href="\${escapeHTML(ev.source_url)}">\${escapeHTML(ev.source)} \xB7 View event</a>\` : "\xB7 Community submission"}</p><p class="mt-2 text-xs text-zinc-400">Admission: \${escapeHTML(ev.price || "Check organizer")} \xB7 Ages: \${escapeHTML(ev.age || "Check organizer")}</p><div class="mt-2.5 flex items-center gap-1.5 flex-wrap">
+            <p class="mt-2 text-xs text-zinc-400"><a onclick="event.stopPropagation()" class="text-cyan-300 underline" href="/listing?event=\${encodeURIComponent(ev.id)}">View listing in app</a> | \${escapeHTML(ev.time_range)} \${ev.source_url ? \`\xB7 <a onclick="event.stopPropagation()" class="text-cyan-400 underline" target="_blank" rel="noopener noreferrer" href="\${escapeHTML(ev.source_url)}">\${escapeHTML(ev.source)} \xB7 Official source</a>\` : "\xB7 Community submission"}</p><p class="mt-2 text-xs text-zinc-400">Admission: \${escapeHTML(ev.price || "Check organizer")} \xB7 Ages: \${escapeHTML(ev.age || "Check organizer")}</p><div class="mt-2.5 flex items-center gap-1.5 flex-wrap">
               \${tagsHtml}
             </div>
 
@@ -1492,6 +1493,10 @@ var web_default = `<!DOCTYPE html>
       if (!ev) return;
 
       activeModalEvent = ev;
+      let voting=document.getElementById('createVotingInvite');
+      if(!voting){voting=document.createElement('button');voting.id='createVotingInvite';voting.type='button';voting.className='rounded-lg bg-teal-700 text-white p-3 mt-3';voting.textContent='Create voting invite';document.getElementById('shareUrlInput').parentElement.append(voting);}
+      voting.textContent='Create voting invite';voting.onclick=async()=>{voting.disabled=true;try{await appRequest('/api/saved-events','POST',{id:ev.id});const plan=await appRequest('/api/plans','POST',{title:ev.title.slice(0,80),items:[ev.id],reuse:true});const url=new URL(plan.url,location.origin).href;document.getElementById('shareUrlInput').value=url;document.getElementById('nativeSmsLink').href='sms:?&body='+encodeURIComponent('Vote on '+ev.title+' in 904 Go Discover: '+url);voting.textContent='Voting invite ready — share or copy below';showToast('Voting link ready. Share or copy this link for your friend.');}catch(error){showToast(error.message);}finally{voting.disabled=false;}};
+
       showEventMedia(ev);
 
       renderMarkers();
@@ -1884,6 +1889,7 @@ var web_default = `<!DOCTYPE html>
       };
     }
 
+    try{const pending=sessionStorage.getItem('904-pending-route');if(pending){const next=new URL(pending,location.origin);sessionStorage.removeItem('904-pending-route');if(next.origin===location.origin&&['/listing','/plans','/discover'].includes(next.pathname)&&next.search.length<=2048)location.replace(next.pathname+next.search);}}catch{}
     try{const pending=sessionStorage.getItem('904-pending-plan');if(pending&&/^[0-9a-f-]{36}$/.test(pending)){sessionStorage.removeItem('904-pending-plan');location.replace('/plans?plan='+encodeURIComponent(pending));}}catch{}
     async function checkAppUpdate(){
       if(document.getElementById('appUpdateNotice'))return;
@@ -1897,7 +1903,7 @@ var web_default = `<!DOCTYPE html>
         notice.append(title,detail,learn,dismiss);document.body.append(notice);
       }catch{}}
     checkAppUpdate();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkAppUpdate();});
-    function eventLink(id){const url=new URL('/',location.origin);url.searchParams.set('event',id);return url.href;}
+    function eventLink(id){const url=new URL('/listing',location.origin);url.searchParams.set('event',id);return url.href;}
     async function appRequest(path,method='GET',body){
       const response=await fetch(path,{method,cache:'no-store',headers:body?{'Content-Type':'application/json'}:{},...(body?{body:JSON.stringify(body)}:{})});
       const data=await response.json();if(!response.ok)throw Error(data.error||'Request failed.');return data;
@@ -1980,10 +1986,13 @@ var web_default = `<!DOCTYPE html>
             const items=data.items.filter(i=>(!bucketFilter||(i.bucket||'My Bucket List')===bucketFilter)&&(completionFilter==='all'||(completionFilter==='completed'?!!i.completed_at:!i.completed_at))).sort((a,b)=>(Date.parse(a.event.start)||Infinity)-(Date.parse(b.event.start)||Infinity));
             const completed=data.items.filter(i=>i.completed_at).length;status(items.length+' shown | '+completed+' of '+data.items.length+' experiences completed');
             if(!items.length){const empty=document.createElement('p');empty.textContent='No items match. Save listings or change the filters to build your list.';target.append(empty);}
-            if(items.length)tools.append(button('Share this shortlist',async()=>{
-              const lines=[bucketFilter||'My 904 shortlist',...items.map(i=>[i.event.title,i.event.time_range,i.event.location_name,i.completed_at?'Completed':'Want to go',String(i.event.source_url||'').startsWith('https://')?i.event.source_url:''].filter(Boolean).join(' - ')),'Explore more: '+location.origin];
-              const text=lines.join('\\n');
-              try{if(navigator.share)await navigator.share({title:bucketFilter||'My 904 shortlist',text});else if(navigator.clipboard){await navigator.clipboard.writeText(text);status('Shortlist copied. Paste it into a message to friends.');}else{const copy=document.createElement('textarea');copy.value=text;copy.readOnly=true;copy.setAttribute('aria-label','Shortlist to copy');copy.className='w-full bg-zinc-800 p-3';target.prepend(copy);copy.focus();copy.select();status('Copy the selected shortlist and send it to friends.');}}catch(error){if(error.name!=='AbortError')status('Sharing failed. Please try again.');}
+            if(items.length)tools.append(button('Share a voting plan',async()=>{
+              try{const selected=items.filter(i=>i.state!=='Ended');if(!selected.length||selected.length>20)throw Error('Choose a list with 1 to 20 current saved items to share a voting plan.');
+                const plan=await appRequest('/api/plans','POST',{title:bucketFilter||'My 904 shortlist',items:selected.map(i=>i.id),reuse:true});const url=new URL(plan.url,location.origin).href;
+                const a=document.createElement('a');a.href=url;a.textContent='Open or share your voting plan';a.className='block text-cyan-300 p-3';target.prepend(a);
+                if(navigator.share){try{await navigator.share({title:bucketFilter||'My 904 shortlist',text:'Choose an outing with me on 904 Go Discover.',url});return;}catch(error){if(error.name==='AbortError')return;}}
+                if(navigator.clipboard){await navigator.clipboard.writeText(url);status('Voting plan link copied. Recipients can sign in to vote or install the app.');}else status('Open the voting plan above to share its link.');
+              }catch(error){status(error.message);}
             }));
             const ended=items.filter(item=>item.state==='Ended');let past;
             if(ended.length){past=document.createElement('details');past.className='space-y-3';const summary=document.createElement('summary');summary.textContent='Past saved events ('+ended.length+')';summary.className='cursor-pointer text-zinc-400 py-3';past.append(summary);}
@@ -1992,6 +2001,7 @@ var web_default = `<!DOCTYPE html>
               const title=document.createElement('h3');title.className='font-semibold';title.textContent=item.event.title;
               const detail=document.createElement('p');detail.className='text-sm text-zinc-400';detail.textContent=[item.event.time_range,item.event.location_name,item.state].filter(Boolean).join(' \xB7 ');
               const actions=document.createElement('div');actions.className='flex gap-2 flex-wrap';
+              const view=document.createElement('a');view.href=eventLink(item.id);view.textContent='View listing in app';view.className='rounded-lg bg-zinc-800 px-3 py-2 text-sm text-cyan-300';actions.append(view);
               if(item.state==='Upcoming / ongoing')actions.append(button('View on map',()=>{manage.close();openEventById(item.id);}));
               if(item.event.source_url){try{const url=new URL(item.event.source_url);if(url.protocol==='https:'){const a=document.createElement('a');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent='View official source';a.className='rounded-lg bg-zinc-800 px-3 py-2 text-sm text-cyan-300';actions.append(a);}}catch{}}
               actions.append(button('\u2665 Remove',async()=>{try{await savedRequest('DELETE',item.id);savedEventIds.delete(item.id);syncSavedButtons();await load();}catch(error){status(error.message);}}));
@@ -2215,7 +2225,7 @@ var web_default = `<!DOCTYPE html>
         const shareData = {
           title: activeModalEvent.title,
           text: \`Check out \${activeModalEvent.title} on the First Coast!\`,
-          url: \`\${eventLink(activeModalEvent.id)}\`
+          url: document.getElementById('shareUrlInput').value || eventLink(activeModalEvent.id)
         };
 
         if (navigator.share) {
@@ -21464,7 +21474,7 @@ const lessons=[
 ['Alerts, My Events and support','Alerts are optional. Choose categories, radius and quiet hours, then enable notifications on each device and send a test. Notifications depend on device permissions and settings. My Events shows your submissions; owner review is required before publication. The planned listing fee is $10 per new event after owner approval and before publication, separate from admission. Rejected submissions are not charged. Checkout is not active during this beta; no payment is collected. Report errors in the app or email info@my904culture.com.','<label>Practice: quiet hours start <input id="practiceQuiet" type="time" value="22:00"></label><label><input id="practiceOptional" type="checkbox"> I understand that I can use 904 Go Discover without enabling alerts.</label>'],
 ['My 904 Bucket Lists','Save a listing with the heart, then open My Events and My 904 Bucket Lists. Give an item a list name such as Date Night or Saturday Crew, choose whether you completed the experience, and tap Save list and status. Use the list and experience filters to revisit your plans. Completed visits are self-reported.','<div class="demo">Save a listing &rarr; name its list &rarr; save its status.<br>Share this shortlist opens your device sharing options or copies a message. Nothing is sent until you choose to send it. Lists stay private in the app.</div>'],
 ['Recently Added and app updates','Recently Added shows listings first saved within seven days. New badges and added dates help identify fresh discoveries; refreshing listings does not reset the added date. Reset filters restores the regular feed. App update notices link here, and Help lets you replay training at any time.','<div class="demo">App updates are announced in the app. Devices with notifications enabled can also receive an update alert. You can turn App and training updates off in Alerts. Quiet hours apply.</div>'],
-['Plan With Friends and voting','Open My Events, then Plan With Friends. Name a plan and select 2 to 20 current saved listings. Share the plan link yourself. Anyone with that link can view the plan after signing in and cast one vote per account. Votes can change while voting stays open. Only the organizer can choose the final outing or revoke the link.','<div class="demo">Create &rarr; share &rarr; vote &rarr; choose an outing.<br>Links expire after 30 days. Voting results show counts, not names or emails. Sharing a plan does not book tickets; confirm details with the organizer.</div>'],
+['Plan With Friends and voting','Open My Events, then Plan With Friends. Name a plan and select 1 to 20 current saved listings. Use Create voting invite when sharing one listing, or Share a voting plan from a bucket list. Recipients can view listings inside 904 Go Discover and use Download and install the app before signing in to vote. Share the plan link yourself. Anyone with that link can view the plan after signing in and cast one vote per account. Votes can change while voting stays open. Only the organizer can choose the final outing or revoke the link.','<div class="demo">Create &rarr; share &rarr; vote &rarr; choose an outing.<br>Links expire after 30 days. Voting results show counts, not names or emails. Sharing a plan does not book tickets; confirm details with the organizer.</div>'],
 ['Local Discovery feed','Open Local Discovery in the app toolbar. Explore owner spotlights, neighborhood stories, videos, and fresh cards from connected listings. Use Search, Area, or Show to filter. Play videos when you choose; they do not autoplay. Open the related listing, save it to My Events, and organize it into a bucket list or shared plan.','<div class="demo">Explore &rarr; watch &rarr; save &rarr; plan.<br>Owner spotlights are curated posts. Fresh cards come from calendars and are not independently verified. Always confirm details with the official source. External video providers load only when you choose Play video.</div>'],
 ['Three quick checks','Answer all three correctly to enter 904 Go Discover. You can revisit this training from Help.','<form id="quiz"><label>1. What radius does 904 Go Discover start with?<select name="radius" required><option value="">Choose\u2026</option><option value="15">15 miles</option><option value="35">35 miles</option></select></label><label>2. Where should you confirm admission and cancellations?<select name="details" required><option value="">Choose\u2026</option><option value="source">The organizer\u2019s source page</option><option value="guess">Assume the listing has every detail</option></select></label><label>3. Are alerts required to use 904 Go Discover?<select name="alerts" required><option value="">Choose\u2026</option><option value="optional">No, alerts are optional</option><option value="required">Yes, everyone must enable alerts</option></select></label></form>']
 ];let index=new URLSearchParams(location.search).has('updates')?6:0;const $=id=>document.getElementById(id);const answers={};
@@ -21479,7 +21489,7 @@ if(index===5&&(!$('practiceOptional').checked||!$('practiceQuiet').value)){$('fe
 if(index<lessons.length-1){index++;render();return;}
 const data=Object.fromEntries(new FormData($('quiz')));if(data.radius!=='15'||data.details!=='source'||data.alerts!=='optional'){$('feedback').textContent='Review your answers: start at 15 miles, confirm with the organizer, and alerts are optional.';return;}
 try{sessionStorage.setItem('localpulse-training-pending',JSON.stringify(data));}catch{}
-$('next').disabled=true;try{const r=await fetch('/api/training',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:4,answers:data})});if(r.status===401){needSignIn();$('next').disabled=false;return;}const d=await r.json();if(!r.ok)throw Error(d.error||'Could not save completion.');try{sessionStorage.removeItem('localpulse-training-pending');}catch{}location.assign('/');}catch(e){$('feedback').textContent=e.message;$('next').disabled=false;}
+$('next').disabled=true;try{const r=await fetch('/api/training',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:5,answers:data})});if(r.status===401){needSignIn();$('next').disabled=false;return;}const d=await r.json();if(!r.ok)throw Error(d.error||'Could not save completion.');try{sessionStorage.removeItem('localpulse-training-pending');}catch{}location.assign('/');}catch(e){$('feedback').textContent=e.message;$('next').disabled=false;}
 };render();
 (async()=>{
  try{
@@ -22939,6 +22949,8 @@ async function handleRequest(request, env, ctx, HTML, ASSETS) {
   const u = new URL(request.url), db = env.DB, user = request.headers.get("oai-authenticated-user-id");
   const owner = Boolean(user && env.ADMIN_EMAIL && request.headers.get("oai-authenticated-user-email")?.toLowerCase() === env.ADMIN_EMAIL.toLowerCase());
   try {
+    const invite = await listingInviteRoute(request,{getCatalog:async()=>[...await currentEvents(env.DB,90),...DIRECTORY.map(item=>({id:directoryId(item),title:item.name,description:item.type,location_name:item.city,source_url:item.url,kind:'place'}))]});
+    if(invite)return invite;
     const feed = await discoveryFeedRoute(request,env,{owner,getCatalog:()=>currentEvents(env.DB,90)});
     if(feed)return feed;
     const shared = await sharedPlansRoute(request,env,{hash,getSaved:()=>savedRoute(new Request(u.origin+'/api/saved-events',{headers:request.headers}),env)});
@@ -22995,7 +23007,7 @@ async function handleRequest(request, env, ctx, HTML, ASSETS) {
       } catch {
         return json7({ error: "Invalid JSON." }, 400);
       }
-      if (![1, 2, 3, APP_RELEASE.trainingRevision].includes(body2.revision) || body2.answers?.radius !== "15" || body2.answers?.details !== "source" || body2.answers?.alerts !== "optional") return json7({ error: "Complete all three knowledge checks correctly." }, 400);
+      if (![1, 2, 3, 4, APP_RELEASE.trainingRevision].includes(body2.revision) || body2.answers?.radius !== "15" || body2.answers?.details !== "source" || body2.answers?.alerts !== "optional") return json7({ error: "Complete all three knowledge checks correctly." }, 400);
       await setState(db, key2, { ...await getState(db,key2), revision: body2.revision, completed_at: nowISO(), update_seen: APP_RELEASE.id });
       return json7({ completed: true });
     }
