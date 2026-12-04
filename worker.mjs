@@ -3122,7 +3122,7 @@ function deduplicateEvents(events) {
 }
 
 // worker/classification.js
-var CLASSIFICATION_VERSION = 2;
+var CLASSIFICATION_VERSION = 3;
 var CATEGORY_LABELS = { happy_hours: "Happy Hours", family_fun: "Family Fun", special_events: "Festivals & Special Events", comedy: "Comedy", theater_dance: "Theater & Dance", arts_culture: "Arts & Culture", live_music: "Live Music", concerts: "Concerts", social_nightlife: "Social & Nightlife", food_drink: "Food & Drink", food_truck: "Food Truck", pop_up_market: "Markets", sports: "Sports", tournaments: "Tournaments, Contests & Trivia", fishing_watersports: "Fishing & Water", outdoors: "Outdoors & Fitness", classes: "Classes & Workshops", film: "Movies & Film", community: "Community & Charity", wrestling: "Wrestling / AEW" };
 function classifyEvent(e) {
   const title = String(e.title || ""), description = [e.description, e.classification_details?.description].filter(Boolean).join(" ");
@@ -3144,7 +3144,7 @@ function classifyEvent(e) {
     ["tournaments", /\b(?:tournaments?|contests?|competitions?|trivia|bowlathon|5k|10k|marathon|ticket drawing)\b/i],
     ["comedy", /\b(?:stand[ -]?up|comedy|comedian|improv)\b/i],
     ["theater_dance", /\b(?:theatreworks|theaterworks|theatre|theater|musical|ballet|opera|nutcracker|danc(?:e|ing)|step afrika)\b/i],
-    ["arts_culture", /\b(?:exhibits?|exhibitions?|art show|arts? market|arts? fair|arts? series|art association|poetry|spoken word|museum|history|heritage|cultural|writing group|book club)\b/i],
+    ["arts_culture", /\b(?:exhibits?|exhibitions?|arts?[ -]*walks?|gallery (?:walks?|hops?|openings?)|open studios?|art show|arts? market|arts? fair|arts? series|art association|poetry|spoken word|museum|history|heritage|cultural|writing group|book club)\b/i],
     ["live_music", /\b(?:live music|concerts?|orchestra|symphony|jazz|acoustic|gospel concert|hip[ -]?hop|r&b|reggaeton|latin music|heavy metal|bluegrass|chamber music|music jam|songwriters?|big band|tribute|music fest|songbook|quartet)\b/i],
     ["social_nightlife", /\b(?:nightclub|nightlife|pub crawl|bar crawl|cocktail tour|silent disco|karaoke|dj|costume party|halloween party)\b/i],
     ["food_drink", /\b(?:brunch|dinner|supper club|tasting|dessert pairing|beer yoga|winefest|wine fest|beer fest|food fest|food tour|food truck|booze.{0,8}bites|cocktail tour|tasting menu)\b/i],
@@ -3238,6 +3238,7 @@ function classifyEvent(e) {
   if (cats.has("theater_dance") && cats.has("concerts") && !musical && !/\b(?:danc|theatreworks|theaterworks)\w*/i.test(title)) remove("theater_dance");
   if (cats.has("tournaments") && !/\b(?:dance|ballet)\b/i.test(title)) remove("theater_dance");
   if (cats.has("pop_up_market") && !/\b(?:arts?|crafts?) (?:market|fair)|artist bazaar/i.test(title) && !hasTag("arts", "arts & culture")) remove("arts_culture");
+  if (/\b(?:arts?[ -]*walks?|gallery (?:walks?|hops?|openings?)|open studios?)\b/i.test(title)) { add("arts_culture", "Public art walk or gallery/studio event"); primary = "arts_culture"; }
   if (!cats.size) cats.add("other");
   if (!cats.has(primary)) primary = order.find((k) => cats.has(k)) || "other";
   return { ...e, source_categories: sourceCategories, category: primary, categories: [...cats], source_tags: tags, classification_version: CLASSIFICATION_VERSION, classification_evidence: evidence, classification_review_required: primary === "other", tags: [...cats].map((k) => CATEGORY_LABELS[k]).filter(Boolean) };
@@ -22865,7 +22866,7 @@ async function refreshStore(env, options = {}) {
     const allSources = result.source_names.map(name => combinedSources.get(name) || {name,ok:false,count:0,pending:true,error:"Awaiting scheduled scan batch"});
     const clayCoverage = allSources.find(source => source.name === "Explore Clay")?.ok ? "Explore Clay responded this scan. " : "Clay County coverage is limited: the Explore Clay feed is unavailable; retained listings may be outdated. Check exploreclay.com/event-directory/month/ directly. ";
     const coverageNote = result.coverage_note.replace("Clay County coverage is limited: the Explore Clay feed is unavailable; retained listings may be outdated. Check exploreclay.com/event-directory/month/ directly. ", clayCoverage).replace("Explore Clay responded this scan. ", clayCoverage);
-    const status = { ...result, coverage_note: coverageNote, source_names: void 0, sources: allSources, events: void 0, count: Number((await db.prepare("SELECT COUNT(*) AS count FROM events WHERE ends_at>? AND starts_at<=?").bind(at,new Date(Date.now()+90*864e5).toISOString()).first()).count), classification_version: 2, category_review_required: result.events.filter((e) => e.classification_review_required).length, completed_at: at };
+    const status = { ...result, coverage_note: coverageNote, source_names: void 0, sources: allSources, events: void 0, count: Number((await db.prepare("SELECT COUNT(*) AS count FROM events WHERE ends_at>? AND starts_at<=?").bind(at,new Date(Date.now()+90*864e5).toISOString()).first()).count), classification_version: CLASSIFICATION_VERSION, category_review_required: result.events.filter((e) => e.classification_review_required).length, completed_at: at };
     await setState(db,"scan_batch_cursor",result.next_batch);
     await setState(db, "last_scan", status);
     const push = options.skipNotifications || result.next_batch !== 0 ? { deferred: true, configured: Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY) } : await processNotifications(env, options);
