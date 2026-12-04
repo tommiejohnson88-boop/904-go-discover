@@ -1,3 +1,4 @@
+import { COMMUNITY_SOURCES, neighborhoodArea, communityCalendar, coverageSummary, COVERAGE_PAGE } from './neighborhood-coverage.mjs';
 import { listingInviteRoute } from './listing-invites.mjs';
 import { discoveryFeedRoute } from './discovery-feed.mjs';
 import { sharedPlansRoute, eraseSharedPlans } from './shared-plans.mjs';
@@ -445,7 +446,7 @@ var web_default = `<!DOCTYPE html>
 
     <!-- First Coast County & Neighborhood Filter Chips -->
     <div class="w-full sm:w-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs text-zinc-400">
-      <span class="hidden xl:inline font-semibold text-zinc-500 mr-1 shrink-0">County Hubs:</span>
+      <span class="hidden xl:inline font-semibold text-zinc-500 mr-1 shrink-0">Areas:</span><button class="hub-filter-chip px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 shrink-0" data-hub="Northside">Northside</button><button class="hub-filter-chip px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 shrink-0" data-hub="Southside">Southside</button><button class="hub-filter-chip px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 shrink-0" data-hub="Eastside">Eastside</button><button class="hub-filter-chip px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 shrink-0" data-hub="Westside">Westside</button><button class="hub-filter-chip px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 shrink-0" data-hub="Arlington">Arlington</button><button class="hub-filter-chip px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 shrink-0" data-hub="LaVilla">LaVilla</button><button class="hub-filter-chip px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 shrink-0" data-hub="San Marco">San Marco</button>
 <button class="hub-filter-chip px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 shrink-0" data-hub="Clay" title="Limited coverage; Explore Clay feed may be unavailable">Clay County \xB7 Limited</button>      <button class="hub-filter-chip active px-2.5 py-1 rounded-lg bg-zinc-800 text-white border border-zinc-700 transition shrink-0" data-hub="all">
         All Areas
       </button>
@@ -798,7 +799,7 @@ var web_default = `<!DOCTYPE html>
  <div class="flex justify-between gap-3"><h2 class="font-bold text-lg">My Events</h2><button type="button" id="closeManage" class="p-2" aria-label="Close event management">\u2715</button></div>
  <p id="manageStatus" role="status" class="my-3 text-cyan-300 text-sm"></p>
  <div class="flex flex-wrap gap-2 my-3"><button id="showSaved" type="button" class="bg-teal-700 rounded-lg p-2 text-sm">My 904 Bucket Lists</button><button id="showMine" type="button" class="bg-zinc-800 rounded-lg p-2 text-sm">My Submissions</button></div>
- <div id="ownerControls" class="hidden my-3 flex flex-wrap gap-2"><a href="/sponsor-admin" class="bg-teal-700 rounded-lg p-2 text-sm">Sponsor administration</a><a href="/owner-dashboard" class="bg-teal-700 rounded-lg p-2 text-sm">Owner Dashboard</a><button id="showReview" class="bg-teal-700 rounded-lg p-2 text-sm">Review submissions</button><button type="button" data-owner-scan class="rounded-lg bg-zinc-800 px-3 py-2 text-sm">Scan sources now</button><button id="checkStripe" type="button" class="bg-zinc-800 rounded-lg p-2 text-sm">Check Stripe connection</button><button id="showReports" class="bg-zinc-800 rounded-lg p-2 text-sm">Issue reports</button></div>
+ <div id="ownerControls" class="hidden my-3 flex flex-wrap gap-2"><a href="/sponsor-admin" class="bg-teal-700 rounded-lg p-2 text-sm">Sponsor administration</a><a href="/owner-dashboard" class="bg-teal-700 rounded-lg p-2 text-sm">Owner Dashboard</a><a href="/owner-coverage" class="bg-teal-700 rounded-lg p-2 text-sm">Neighborhood coverage</a><button id="showReview" class="bg-teal-700 rounded-lg p-2 text-sm">Review submissions</button><button type="button" data-owner-scan class="rounded-lg bg-zinc-800 px-3 py-2 text-sm">Scan sources now</button><button id="checkStripe" type="button" class="bg-zinc-800 rounded-lg p-2 text-sm">Check Stripe connection</button><button id="showReports" class="bg-zinc-800 rounded-lg p-2 text-sm">Issue reports</button></div>
  <p class="my-3"><a href="/discover" class="text-cyan-300">Local Discovery feed</a> | <a href="/plans" class="text-cyan-300">Plan With Friends and vote on an outing</a></p><div id="manageItems" class="space-y-3"></div>
 </dialog>
 <dialog id="reportDialog" style="width:min(520px,calc(100% - 24px))" class="rounded-2xl bg-zinc-950 text-zinc-100 border border-zinc-700 p-5">
@@ -862,6 +863,7 @@ var web_default = `<!DOCTYPE html>
     let activeDayFilter = 'all';
     let discoverySection='local',discoveryDays=7,discoveryArea='nearby',discoverySport='All sports',discoveryDirectory=[];
     let currentCategoryFilter = 'all';
+    const neighborhoodArea = ${neighborhoodArea.toString()};
     let activeHubFilter = 'all';
     let currentSearchTerm = '';
     let recentlyAddedOnly = false;
@@ -1173,7 +1175,7 @@ var web_default = `<!DOCTYPE html>
         const matchesCategory = ignoreCategory || currentCategoryFilter === 'all' || (ev.categories || [ev.category]).includes(currentCategoryFilter);
 
         // 4. County / Hub
-        const matchesHub = activeHubFilter === 'all' || (ev.hub && ev.hub.toLowerCase().includes(activeHubFilter.toLowerCase()));
+        const matchesHub = activeHubFilter === 'all' || neighborhoodArea(ev) === activeHubFilter || (ev.hub && ev.hub.toLowerCase().includes(activeHubFilter.toLowerCase()));
 
         // 5. Omni Search (Title, Town, Desc, Tags)
         let matchesSearch = true;
@@ -2547,7 +2549,7 @@ async function analyticsRoute(request, env, owner) {
   ]);
   return json2({ ok: true });
 }
-var DASHBOARD = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard | 904 Go Discover</title><style>body{font:16px/1.6 system-ui;background:#08080a;color:#eef8fa;margin:0}main{max-width:1050px;margin:auto;padding:24px}a{color:#70e4ed}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.card{background:#17232a;border:1px solid #34505b;border-radius:14px;padding:18px}strong{display:block;font-size:32px}table{width:100%;border-collapse:collapse}td,th{padding:8px;text-align:left;border-bottom:1px solid #34505b}button{padding:12px;background:#087987;color:white;border:0;border-radius:10px}</style><main><a href="/">\u2190 Back to app</a><h1>Owner Dashboard</h1><p>Audience analytics \xB7 Owner activity excluded \xB7 Eastern Time</p><p id="status" role="status">Loading\u2026</p><div id="cards" class="cards"></div><p>Active now: signed-in accounts with a visible app heartbeat in the last 5 minutes. Daily, 7-day and 30-day counts deduplicate accounts across devices. These are tracked accounts, not verified individual people.</p><p>Observed installs: accounts where an install signal or installed-app use was detected. This is not a download total or a count of current installations. Tracking started October 28, 2026; earlier dates are not included. Daily records are retained for 90 days. Account deletion can reduce counts.</p><button id="export" disabled>Export daily CSV</button><h2>Daily active accounts \xB7 up to 30 days since tracking began</h2><table><thead><tr><th>Date (Eastern)</th><th>Unique accounts</th></tr></thead><tbody id="days"></tbody></table><p>Only aggregate counts appear here. Use dated exports when reporting audience figures to sponsors and partners.</p></main><script>let data;async function load(){try{const r=await fetch('/api/admin/analytics',{cache:'no-store'});data=await r.json();if(!r.ok)throw Error(data.error);const labels={tracked_accounts:'Total tracked accounts',active_now:'Active now \xB7 5 minutes',daily_active:'Active today',weekly_active:'Active \xB7 7 days',monthly_active:'Active \xB7 30 days',observed_installs:'Accounts with observed installs'};document.getElementById('cards').innerHTML=Object.entries(labels).map(([k,v])=>'<div class="card">'+v+'<strong>'+Number(data[k]).toLocaleString()+'</strong></div>').join('');document.getElementById('days').innerHTML=data.daily.slice().reverse().map(d=>'<tr><td>'+d.day+'</td><td>'+d.users+'</td></tr>').join('');document.getElementById('status').textContent='Updated '+new Date(data.as_of).toLocaleString();document.getElementById('export').disabled=false;}catch(e){document.getElementById('status').textContent=e.message;}}document.getElementById('export').onclick=()=>{const csv='date_eastern,unique_active_accounts\\n'+data.daily.map(d=>d.day+','+d.users).join('\\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='904-daily-active-'+data.as_of.slice(0,10)+'.csv';a.click();URL.revokeObjectURL(a.href);};load();setInterval(load,60000);<\/script></html>`;
+var DASHBOARD = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard | 904 Go Discover</title><style>body{font:16px/1.6 system-ui;background:#08080a;color:#eef8fa;margin:0}main{max-width:1050px;margin:auto;padding:24px}a{color:#70e4ed}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.card{background:#17232a;border:1px solid #34505b;border-radius:14px;padding:18px}strong{display:block;font-size:32px}table{width:100%;border-collapse:collapse}td,th{padding:8px;text-align:left;border-bottom:1px solid #34505b}button{padding:12px;background:#087987;color:white;border:0;border-radius:10px}</style><main><a href="/">\u2190 Back to app</a><h1>Owner Dashboard</h1><p><a href="/owner-coverage">Neighborhood coverage and source health</a></p><p>Audience analytics \xB7 Owner activity excluded \xB7 Eastern Time</p><p id="status" role="status">Loading\u2026</p><div id="cards" class="cards"></div><p>Active now: signed-in accounts with a visible app heartbeat in the last 5 minutes. Daily, 7-day and 30-day counts deduplicate accounts across devices. These are tracked accounts, not verified individual people.</p><p>Observed installs: accounts where an install signal or installed-app use was detected. This is not a download total or a count of current installations. Tracking started October 28, 2026; earlier dates are not included. Daily records are retained for 90 days. Account deletion can reduce counts.</p><button id="export" disabled>Export daily CSV</button><h2>Daily active accounts \xB7 up to 30 days since tracking began</h2><table><thead><tr><th>Date (Eastern)</th><th>Unique accounts</th></tr></thead><tbody id="days"></tbody></table><p>Only aggregate counts appear here. Use dated exports when reporting audience figures to sponsors and partners.</p></main><script>let data;async function load(){try{const r=await fetch('/api/admin/analytics',{cache:'no-store'});data=await r.json();if(!r.ok)throw Error(data.error);const labels={tracked_accounts:'Total tracked accounts',active_now:'Active now \xB7 5 minutes',daily_active:'Active today',weekly_active:'Active \xB7 7 days',monthly_active:'Active \xB7 30 days',observed_installs:'Accounts with observed installs'};document.getElementById('cards').innerHTML=Object.entries(labels).map(([k,v])=>'<div class="card">'+v+'<strong>'+Number(data[k]).toLocaleString()+'</strong></div>').join('');document.getElementById('days').innerHTML=data.daily.slice().reverse().map(d=>'<tr><td>'+d.day+'</td><td>'+d.users+'</td></tr>').join('');document.getElementById('status').textContent='Updated '+new Date(data.as_of).toLocaleString();document.getElementById('export').disabled=false;}catch(e){document.getElementById('status').textContent=e.message;}}document.getElementById('export').onclick=()=>{const csv='date_eastern,unique_active_accounts\\n'+data.daily.map(d=>d.day+','+d.users).join('\\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='904-daily-active-'+data.as_of.slice(0,10)+'.csv';a.click();URL.revokeObjectURL(a.href);};load();setInterval(load,60000);<\/script></html>`;
 
 // worker/sponsor-admin.js
 var _a;
@@ -2797,6 +2799,7 @@ async function sponsorRoute(request, env, owner) {
 
 // worker/enrichment.js
 var OFFICIAL_HOSTS = /* @__PURE__ */ new Set(["www.visitjacksonville.com", "visitjacksonville.com", "www.ameliaisland.com", "ameliaisland.com", "www.visitstaugustine.com", "visitstaugustine.com", "exploreclay.com", "www.exploreclay.com", "www.jaguars.com", "www.miamidolphins.com", "www.buccaneers.com", "www.allelitewrestling.com", "www.mlb.com", "www.jaxevents.com", "arena.jaxevents.com", "www.dailysplace.com", "www.theamp.com", "everbankstadium.com", "www.hardrockstadium.com", "hardrockstadium.com", "raymondjamesstadium.com", "www.daveandbusters.com", "www.mainevent.com", "topgolf.com", "www.k1speed.com", "www.beachbowljax.com", "battfamilyfuncenter.com", "www.bowlero.com"]);
+for (const source of COMMUNITY_SOURCES) OFFICIAL_HOSTS.add(new URL(source.url).hostname);
 for (const host of ["pac.jaxevents.com", "www.comedyzone.com", "www.alhambrajax.com", "sales.alhambrajax.com", "www.floridatheatre.com", "www.opct.info", "opct.booktix.com"]) OFFICIAL_HOSTS.add(host);
 for (const host of ["jaxlanes.com", "www.skatecityjax.com", "www.planetskaterollerrink.com", "funworks.com", "bravoz.com", "mythexperience.com", "jaxlive.com", "thealbatrossjax.com", "www.deccalive.com", "www.bluejayjax.com", "app.opendate.io", "www.dailysplace.com", "www.theamp.com", "celestiascoastalcuisine.com", "www.thecasbahcafe.com", "sandollarrestaurant.com", "www.palmsfishcamp.com", "mrchubbyswings.com", "elcabojacksonville.com", "www.enzas.net", "rsljax.com", "www.alientaco.net", "stringssportsbrewery.com", "stringssportsbrewery.com", "monkeysuncletavern.com", "mavijax.com", "www.cafesanmarco.com"]) OFFICIAL_HOSTS.add(host);
 function officialURL(value) {
@@ -3415,10 +3418,22 @@ function aewEvents(html, start, end) {
   return { events, truncated: false };
 }
 async function aewCalendar(start, end) {
-  const r = await fetch("https://www.allelitewrestling.com/aew-events", { redirect: "manual", signal: AbortSignal.timeout(15e3) });
-  if (!r.ok) throw Error("Official AEW schedule returned HTTP " + r.status);
-  return aewEvents(await r.text(), start, end);
+  let url = new URL("https://www.allelitewrestling.com/aew-events");
+  for(let hop=0;hop<4;hop++){
+    const r=await fetch(url.href,{redirect:"manual",signal:AbortSignal.timeout(15e3)});
+    if(r.ok)return aewEvents(await readBounded(r),start,end);
+    if([301,302,303,307,308].includes(r.status)){
+      const location=r.headers.get("location");await r.body?.cancel();
+      if(!location)throw Error("Official AEW redirect has no destination");
+      const next=new URL(location,url);
+      if(next.protocol!=="https:"||!["www.allelitewrestling.com","allelitewrestling.com"].includes(next.hostname)||next.username||next.password||next.port)throw Error("Official AEW redirect needs owner review");
+      url=next;continue;
+    }
+    throw await sourceFailure(r);
+  }
+  throw Error("Official AEW schedule redirect limit reached");
 }
+
 function jsonObjectAt(text2, start) {
   let depth = 0, quoted = false, escaped = false;
   for (let i = start; i < text2.length; i++) {
@@ -21467,10 +21482,10 @@ var TRAINING = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta
 </style></head><body><div class="rotate"><div><h1>\u21BB Rotate your device</h1><p>Use landscape to train and use 904 Go Discover. Enable Auto-rotate if needed.</p></div></div><main><header><div><img src="/assets/brand/904-logo-v3.png" alt="904 Go Discover" width="200" style="display:block;max-width:45vw;height:auto;background:#f5fbfc;padding:8px;border-radius:10px"><small>Quick start</small></div><small id="step"></small></header><progress id="progress" max="11" value="1" aria-label="Training progress"></progress><article id="lesson"></article><p id="feedback" role="status" aria-live="polite"></p><nav><button id="back">Back</button><button id="next">Continue</button></nav><p><a href="/help">Help</a> \xB7 <a href="mailto:info@my904culture.com">Contact support</a></p></main><script>
 const lessons=[
 ['Welcome to 904 Go Discover','Discover live music, arts, festivals, sports, family activities and community gatherings across the First Coast. Mobile use requires landscape. Desktop users can use their normal browser window. This short course is required once per signed-in account.','<div class="demo">\u21BB Mobile: turn sideways<br>\u25A7 Desktop: open normally<br>\u2713 Complete the practice and three checks to unlock the app.</div>'],
-['Find your local radius','The app starts at 15 miles. Use search, categories and area filters to narrow listings. Increase the radius when you want to explore farther. Practice choosing the starting radius below.','<label>Practice: starting radius <select id="practiceRadius"><option value="">Choose\u2026</option><option>15</option><option>25</option><option>35</option><option>45</option></select> miles</label>'],
+['Find your local radius','The app starts at 15 miles. Use search, categories and area filters to narrow listings. Choose Northside, Southside, Eastside or Westside for explicitly identified venues. Riverside, Arlington, LaVilla and San Marco remain separate choices. Increase the radius when exploring farther; area filters still respect your selected radius and day. Unknown areas remain in All Areas. Practice choosing the starting radius below.','<label>Practice: starting radius <select id="practiceRadius"><option value="">Choose\u2026</option><option>15</option><option>25</option><option>35</option><option>45</option></select> miles</label>'],
 ['Choose a day','Weekday tabs always run Sunday through Saturday. Today has a colored outline; the selected day filters the results. Next 7 Days shows the full upcoming window. Times use Eastern Time.','<div class="demo"><div class="days"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div><p>Practice: choose a category.</p><select id="practiceCategory"><option value="">Choose\u2026</option><option>Live Music</option><option>Family Fun</option><option>Arts & Culture</option><option>Sports</option></select></div>'],
 ['Read the map and listings together','The map stays beside the listings while you scroll. Tap an event to inspect it; use View event for the organizer\u2019s page. A listing with Distance unavailable has no verified coordinates: it can appear in the list but cannot support a verified map distance or radius alert.','<div class="demo">\u25A7 Map stays visible \u2502 Event listings scroll<br><strong>Distance unavailable</strong> = location not verified for distance</div><label><input id="practiceUnmapped" type="checkbox"> I understand that an unmapped event has no verified distance.</label>'],
-['Confirm before you go','Confirm the date, opening hours, venue, admission, age policy and cancellation information using the organizer\u2019s source link. Missing admission information does not mean free. Clay County coverage is limited while its feed is unavailable; check Explore Clay directly.','<div class="demo">Example: \u201CAdmission not supplied\u201D means check with the organizer.</div>'],
+['Confirm before you go','Confirm the date, opening hours, venue, admission, age policy and cancellation information using the organizer\u2019s source link. Missing admission information does not mean free. Coverage is partial. Library, city and neighborhood community pages are monitored, but unreadable calendars and undated flyers need owner review. An empty area does not mean there are no events. Owners can open Neighborhood coverage to review source health and unassigned listings.','<div class="demo">Example: \u201CAdmission not supplied\u201D means check with the organizer.</div>'],
 ['Alerts, My Events and support','Alerts are optional. Choose categories, radius and quiet hours, then enable notifications on each device and send a test. Notifications depend on device permissions and settings. My Events shows your submissions; owner review is required before publication. The planned listing fee is $10 per new event after owner approval and before publication, separate from admission. Rejected submissions are not charged. Checkout is not active during this beta; no payment is collected. Report errors in the app or email info@my904culture.com.','<label>Practice: quiet hours start <input id="practiceQuiet" type="time" value="22:00"></label><label><input id="practiceOptional" type="checkbox"> I understand that I can use 904 Go Discover without enabling alerts.</label>'],
 ['My 904 Bucket Lists','Save a listing with the heart, then open My Events and My 904 Bucket Lists. Give an item a list name such as Date Night or Saturday Crew, choose whether you completed the experience, and tap Save list and status. Use the list and experience filters to revisit your plans. Completed visits are self-reported.','<div class="demo">Save a listing &rarr; name its list &rarr; save its status.<br>Share this shortlist opens your device sharing options or copies a message. Nothing is sent until you choose to send it. Lists stay private in the app.</div>'],
 ['Recently Added and app updates','Recently Added shows listings first saved within seven days. New badges and added dates help identify fresh discoveries; refreshing listings does not reset the added date. Reset filters restores the regular feed. App update notices link here, and Help lets you replay training at any time.','<div class="demo">App updates are announced in the app. Devices with notifications enabled can also receive an update alert. You can turn App and training updates off in Alerts. Quiet hours apply.</div>'],
@@ -21489,7 +21504,7 @@ if(index===5&&(!$('practiceOptional').checked||!$('practiceQuiet').value)){$('fe
 if(index<lessons.length-1){index++;render();return;}
 const data=Object.fromEntries(new FormData($('quiz')));if(data.radius!=='15'||data.details!=='source'||data.alerts!=='optional'){$('feedback').textContent='Review your answers: start at 15 miles, confirm with the organizer, and alerts are optional.';return;}
 try{sessionStorage.setItem('localpulse-training-pending',JSON.stringify(data));}catch{}
-$('next').disabled=true;try{const r=await fetch('/api/training',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:5,answers:data})});if(r.status===401){needSignIn();$('next').disabled=false;return;}const d=await r.json();if(!r.ok)throw Error(d.error||'Could not save completion.');try{sessionStorage.removeItem('localpulse-training-pending');}catch{}location.assign('/');}catch(e){$('feedback').textContent=e.message;$('next').disabled=false;}
+$('next').disabled=true;try{const r=await fetch('/api/training',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:6,answers:data})});if(r.status===401){needSignIn();$('next').disabled=false;return;}const d=await r.json();if(!r.ok)throw Error(d.error||'Could not save completion.');try{sessionStorage.removeItem('localpulse-training-pending');}catch{}location.assign('/');}catch(e){$('feedback').textContent=e.message;$('next').disabled=false;}
 };render();
 (async()=>{
  try{
@@ -22260,9 +22275,13 @@ async function jacksonville(start, end) {
   if (!m) throw Error("Calendar search configuration changed");
   const info = JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Math.min(1114111, Number(n)))).replace(/&amp;/g, "&"));
   const results = [];
+  let truncated=false;
+  const boundaries=[start,Math.min(end,start+8*864e5),Math.min(end,start+31*864e5),end];
+  for(let windowIndex=0;windowIndex<boundaries.length-1;windowIndex++){
+  const lower=boundaries[windowIndex],upper=boundaries[windowIndex+1];if(upper<=lower)continue;
   let totalPages = 1;
   for (let page2 = 0; page2 < Math.min(totalPages, 6); page2++) {
-    const params = new URLSearchParams({ hitsPerPage: "100", page: String(page2), filters: 'calendarName:"Default Calendar"', numericFilters: JSON.stringify(["endDate>=" + Math.floor(start / 1e3), "startDate<=" + Math.floor(end / 1e3)]) });
+    const params = new URLSearchParams({ hitsPerPage: "100", page: String(page2), filters: 'calendarName:"Default Calendar"', numericFilters: JSON.stringify(["endDate>=" + Math.floor(start / 1e3), "startDate<" + Math.ceil(upper / 1e3), ...(windowIndex?["startDate>="+Math.floor(lower/1e3)]:[])]) });
     const data = await (await fetchDoc("https://" + info.appId.toLowerCase() + "-dsn.algolia.net/1/indexes/" + encodeURIComponent(info.index) + "/query", {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Algolia-Application-Id": info.appId, "X-Algolia-API-Key": info.apiKey },
@@ -22291,7 +22310,9 @@ async function jacksonville(start, end) {
       }));
     }
   }
-  return { events: results, truncated: totalPages > 6 };
+  truncated ||= totalPages > 6;
+  }
+  return { events: [...new Map(results.map(e=>[e.id,e])).values()], truncated };
 }
 async function amelia(start, end, base = "https://www.ameliaisland.com", name = "Amelia Island", hub = "Yulee / Nassau", prefix = "amelia") {
   const results = [];
@@ -22392,11 +22413,12 @@ async function scan(batchIndex = 0) {
   sources.push(["AEW official schedule", aewCalendar], ["MLB Florida official schedule", baseballCalendar]);
   sources.push(...PERFORMANCE_VENUES.map((v) => [v.name + " official", (start, end2) => performanceCalendar(v, start, end2)]));
   sources.push(...VENUES.map((v) => [v.name + " official", (start, end2) => venueCalendar(v, start, end2)]));
+  sources.push(...COMMUNITY_SOURCES.map(source=>[source.name,(start,end)=>communityCalendar(source,start,Math.min(end,Date.now()+7*864e5),{fetchPage:async url=>readBounded(await fetchDoc(url)),documents,easternTime,clean:clean4,normalize:normalized})]));
   const sourceNames = sources.map(([name]) => name), batchCount = sources.length;
   if (!Number.isInteger(batchIndex) || batchIndex < 0 || batchIndex >= batchCount) throw Error("Invalid scan batch.");
   const selectedSources = sources.slice(batchIndex, batchIndex + 1);
   const settled = await Promise.allSettled(selectedSources.map(async ([name, fn]) => ({ name, ...await fn(now - 864e5, end) })));
-  const status = settled.map((r, i) => r.status === "fulfilled" ? { name: selectedSources[i][0], checked_at: new Date(now).toISOString(), ok: true, count: r.value.events.length, truncated: r.value.truncated, ...r.value.venue ? { venue: r.value.venue } : {} } : { name: selectedSources[i][0], checked_at: new Date(now).toISOString(), ok: false, count: 0, error: r.reason.message });
+  const status = settled.map((r, i) => r.status === "fulfilled" ? { name: selectedSources[i][0], checked_at: new Date(now).toISOString(), ok: true, count: r.value.events.length, truncated: r.value.truncated, ...r.value.coverage ? {coverage:r.value.coverage} : {}, ...r.value.venue ? { venue: r.value.venue } : {} } : { name: selectedSources[i][0], checked_at: new Date(now).toISOString(), ok: false, count: 0, error: r.reason.message });
   const seen = /* @__PURE__ */ new Map(), events = [];
   for (const r of settled) if (r.status === "fulfilled") for (const e of r.value.events) {
     if (Date.parse(e.end) < now || Date.parse(e.start) > end) continue;
@@ -22805,7 +22827,7 @@ async function refreshStore(env, options = {}) {
     }
     const cursor = await getState(db, "scan_batch_cursor");
     const batchIndex = options.batchIndex ?? (Number.isInteger(cursor) && cursor >= 0 ? cursor : 0);
-    const sourceCount = 9 + PERFORMANCE_VENUES.length + VENUES.length;
+    const sourceCount = 9 + PERFORMANCE_VENUES.length + VENUES.length + COMMUNITY_SOURCES.length;
     if (!Number.isInteger(batchIndex) || batchIndex < 0 || batchIndex >= sourceCount) throw Error("Invalid scan batch.");
     // Advance before parsing: a runtime termination must not pin every future scan to one page.
     await setState(db,"scan_batch_cursor",(batchIndex+1)%sourceCount);
@@ -22949,6 +22971,13 @@ async function handleRequest(request, env, ctx, HTML, ASSETS) {
   const u = new URL(request.url), db = env.DB, user = request.headers.get("oai-authenticated-user-id");
   const owner = Boolean(user && env.ADMIN_EMAIL && request.headers.get("oai-authenticated-user-email")?.toLowerCase() === env.ADMIN_EMAIL.toLowerCase());
   try {
+    if (["/owner-coverage", "/api/admin/coverage"].includes(u.pathname)) {
+      if (!owner) return json7({error:"Owner access required."},403);
+      if (request.method !== "GET") return json7({error:"Method not allowed"},405);
+      if(u.pathname === "/owner-coverage")return new Response(COVERAGE_PAGE,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}});
+      const state=await getState(db,"last_scan");
+      return json7(coverageSummary(await currentEvents(db,90),state?.sources||[]));
+    }
     const invite = await listingInviteRoute(request,{getCatalog:async()=>[...await currentEvents(env.DB,90),...DIRECTORY.map(item=>({id:directoryId(item),title:item.name,description:item.type,location_name:item.city,source_url:item.url,kind:'place'}))]});
     if(invite)return invite;
     const feed = await discoveryFeedRoute(request,env,{owner,getCatalog:()=>currentEvents(env.DB,90)});
@@ -23007,7 +23036,7 @@ async function handleRequest(request, env, ctx, HTML, ASSETS) {
       } catch {
         return json7({ error: "Invalid JSON." }, 400);
       }
-      if (![1, 2, 3, 4, APP_RELEASE.trainingRevision].includes(body2.revision) || body2.answers?.radius !== "15" || body2.answers?.details !== "source" || body2.answers?.alerts !== "optional") return json7({ error: "Complete all three knowledge checks correctly." }, 400);
+      if (![1, 2, 3, 4, 5, APP_RELEASE.trainingRevision].includes(body2.revision) || body2.answers?.radius !== "15" || body2.answers?.details !== "source" || body2.answers?.alerts !== "optional") return json7({ error: "Complete all three knowledge checks correctly." }, 400);
       await setState(db, key2, { ...await getState(db,key2), revision: body2.revision, completed_at: nowISO(), update_seen: APP_RELEASE.id });
       return json7({ completed: true });
     }
