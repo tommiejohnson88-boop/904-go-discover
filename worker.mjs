@@ -1,3 +1,4 @@
+import { refineEventCategories } from './category-refinements.mjs';
 import { COMMUNITY_SOURCES, neighborhoodArea, communityCalendar, coverageSummary, COVERAGE_PAGE } from './neighborhood-coverage.mjs';
 import { listingInviteRoute } from './listing-invites.mjs';
 import { discoveryFeedRoute } from './discovery-feed.mjs';
@@ -3122,7 +3123,7 @@ function deduplicateEvents(events) {
 }
 
 // worker/classification.js
-var CLASSIFICATION_VERSION = 3;
+var CLASSIFICATION_VERSION = 4;
 var CATEGORY_LABELS = { happy_hours: "Happy Hours", family_fun: "Family Fun", special_events: "Festivals & Special Events", comedy: "Comedy", theater_dance: "Theater & Dance", arts_culture: "Arts & Culture", live_music: "Live Music", concerts: "Concerts", social_nightlife: "Social & Nightlife", food_drink: "Food & Drink", food_truck: "Food Truck", pop_up_market: "Markets", sports: "Sports", tournaments: "Tournaments, Contests & Trivia", fishing_watersports: "Fishing & Water", outdoors: "Outdoors & Fitness", classes: "Classes & Workshops", film: "Movies & Film", community: "Community & Charity", wrestling: "Wrestling / AEW" };
 function classifyEvent(e) {
   const title = String(e.title || ""), description = [e.description, e.classification_details?.description].filter(Boolean).join(" ");
@@ -3241,7 +3242,7 @@ function classifyEvent(e) {
   if (/\b(?:arts?[ -]*walks?|gallery (?:walks?|hops?|openings?)|open studios?)\b/i.test(title)) { add("arts_culture", "Public art walk or gallery/studio event"); primary = "arts_culture"; }
   if (!cats.size) cats.add("other");
   if (!cats.has(primary)) primary = order.find((k) => cats.has(k)) || "other";
-  return { ...e, source_categories: sourceCategories, category: primary, categories: [...cats], source_tags: tags, classification_version: CLASSIFICATION_VERSION, classification_evidence: evidence, classification_review_required: primary === "other", tags: [...cats].map((k) => CATEGORY_LABELS[k]).filter(Boolean) };
+  return refineEventCategories({ ...e, source_categories: sourceCategories, category: primary, categories: [...cats], source_tags: tags, classification_version: CLASSIFICATION_VERSION, classification_evidence: evidence, classification_review_required: primary === "other", tags: [...cats].map((k) => CATEGORY_LABELS[k]).filter(Boolean) }, CATEGORY_LABELS);
 }
 
 // worker/venue-sources.js
