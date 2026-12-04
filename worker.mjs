@@ -397,7 +397,7 @@ var web_default = `<!DOCTYPE html>
     <label>Area <select id="discoveryArea" style="background:#27272a;padding:7px;border-radius:8px"><option value="nearby">Nearby radius + unmapped regional</option><option value="firstcoast">First Coast</option><option value="florida">All Florida</option></select></label>
     <label id="sportTypeLabel" hidden>Sport <select id="discoverySport" style="background:#27272a;padding:7px;border-radius:8px"><option>All sports</option><option>NFL</option><option>College football</option><option>Hockey</option><option>Baseball</option><option>Basketball</option><option>Soccer</option><option>Wrestling / AEW</option><option>High school</option><option>Football</option></select></label>
     <label id="offerTypeLabel" hidden>Browse <select id="discoveryOffer" style="background:#27272a;padding:7px;border-radius:8px"><option>All official pages</option><option>Offers</option><option>Tickets &amp; passes</option><option>Florida residents</option><option>Arcades &amp; entertainment</option><option>Golf</option><option>Go-karting</option><option>Bowling</option></select></label>
-    <div id="discoveryUtility"><p id="discoveryNote" style="color:#a1a1aa">Nearby local events for the next seven days.</p><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="recentlyAddedBtn" type="button" aria-pressed="false" title="Listings first added in the past 7 days, newest first" style="min-height:36px;padding:7px 12px;border:1px solid #bfa546;border-radius:8px;color:#f4dc8a;white-space:nowrap">Recently Added <span id="recentlyAddedCount"></span></button><button id="resetFiltersBtn" type="button" style="min-height:36px;padding:7px 12px;border:1px solid #3f3f46;border-radius:8px;color:#e2e8f0">Reset filters</button></div></div>
+    <div id="discoveryUtility"><p id="discoveryNote" style="color:#a1a1aa">Nearby local events for the next seven days.</p><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="recentlyAddedBtn" type="button" aria-pressed="false" title="Listings first added in the past 7 days, newest first" style="min-height:36px;padding:7px 12px;border:1px solid #bfa546;border-radius:8px;color:#f4dc8a;white-space:nowrap">Recently Added <span id="recentlyAddedCount"></span></button><button id="showAllListingsBtn" type="button" style="min-height:36px;padding:7px 12px;border:1px solid #67e8f9;border-radius:8px;color:#a5f3fc">Show all saved listings</button><button id="resetFiltersBtn" type="button" style="min-height:36px;padding:7px 12px;border:1px solid #3f3f46;border-radius:8px;color:#e2e8f0">Reset filters</button></div></div>
   </div>
   <section id="discoveryDirectory" hidden style="padding:12px;background:#0c151c"><details><summary id="discoveryDirectoryTitle" style="cursor:pointer;color:#67e8f9">Official schedules and coverage</summary><p id="discoveryCoverage" style="font-size:15px;color:#cbd5e1;margin:10px 0"></p><div id="discoveryLinks" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px"></div></details></section>
   <!-- 7-Day Weekly Schedule Filter Bar (Thursday Oct 22, 2026 Reference) -->
@@ -445,26 +445,21 @@ var web_default = `<!DOCTYPE html>
     </div>
 
     <!-- First Coast County & Neighborhood Filter Chips -->
-    <div class="w-full sm:w-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs text-zinc-400">
-      <span class="hidden xl:inline font-semibold text-zinc-500 mr-1 shrink-0">Areas:</span><button class="hub-filter-chip px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 shrink-0" data-hub="Northside">Northside</button><button class="hub-filter-chip px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 shrink-0" data-hub="Southside">Southside</button><button class="hub-filter-chip px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 shrink-0" data-hub="Eastside">Eastside</button><button class="hub-filter-chip px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 shrink-0" data-hub="Westside">Westside</button><button class="hub-filter-chip px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 shrink-0" data-hub="Arlington">Arlington</button><button class="hub-filter-chip px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 shrink-0" data-hub="LaVilla">LaVilla</button><button class="hub-filter-chip px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 shrink-0" data-hub="San Marco">San Marco</button>
-<button class="hub-filter-chip px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 shrink-0" data-hub="Clay" title="Limited coverage; Explore Clay feed may be unavailable">Clay County \xB7 Limited</button>      <button class="hub-filter-chip active px-2.5 py-1 rounded-lg bg-zinc-800 text-white border border-zinc-700 transition shrink-0" data-hub="all">
-        All Areas
-      </button>
-      <button class="hub-filter-chip px-2.5 py-1 rounded-lg bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition shrink-0" data-hub="St. Augustine">
-        St. Augustine
-      </button>
-      <button class="hub-filter-chip px-2.5 py-1 rounded-lg bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition shrink-0" data-hub="Yulee">
-        Yulee / Nassau
-      </button>
-      <button class="hub-filter-chip px-2.5 py-1 rounded-lg bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition shrink-0" data-hub="Baldwin">
-        Baldwin / West
-      </button>
-      <button class="hub-filter-chip px-2.5 py-1 rounded-lg bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition shrink-0" data-hub="Jax Beach">
-        Jax Beach
-      </button>
-      <button class="hub-filter-chip px-2.5 py-1 rounded-lg bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition shrink-0" data-hub="Riverside">
-        Riverside / Core
-      </button>
+    <div id="locationFilters" role="group" aria-label="County and neighborhood filters" style="display:flex;flex-wrap:wrap;gap:6px;width:100%;min-width:0;font-size:13px">
+<button type="button" class="hub-filter-chip active bg-zinc-800 text-white border-zinc-700 px-2.5 py-1 rounded-lg border" data-hub="all" aria-pressed="true">All Areas</button>
+<button type="button" class="hub-filter-chip bg-zinc-900/80 text-zinc-300 border-zinc-800 px-2.5 py-1 rounded-lg border" data-hub="Clay" aria-pressed="false">Clay County</button>
+<button type="button" class="hub-filter-chip bg-zinc-900/80 text-zinc-300 border-zinc-800 px-2.5 py-1 rounded-lg border" data-hub="St. Augustine" aria-pressed="false">St. Augustine</button>
+<button type="button" class="hub-filter-chip bg-zinc-900/80 text-zinc-300 border-zinc-800 px-2.5 py-1 rounded-lg border" data-hub="Yulee" aria-pressed="false">Yulee / Nassau</button>
+<button type="button" class="hub-filter-chip bg-zinc-900/80 text-zinc-300 border-zinc-800 px-2.5 py-1 rounded-lg border" data-hub="Baldwin" aria-pressed="false">Baldwin / West</button>
+<button type="button" class="hub-filter-chip bg-zinc-900/80 text-zinc-300 border-zinc-800 px-2.5 py-1 rounded-lg border" data-hub="Jax Beach" aria-pressed="false">Jax Beach</button>
+<button type="button" class="hub-filter-chip bg-zinc-900/80 text-zinc-300 border-zinc-800 px-2.5 py-1 rounded-lg border" data-hub="Riverside" aria-pressed="false">Riverside / Core</button>
+<button type="button" class="hub-filter-chip bg-zinc-900/80 text-zinc-300 border-zinc-800 px-2.5 py-1 rounded-lg border" data-hub="Northside" aria-pressed="false">Northside</button>
+<button type="button" class="hub-filter-chip bg-zinc-900/80 text-zinc-300 border-zinc-800 px-2.5 py-1 rounded-lg border" data-hub="Southside" aria-pressed="false">Southside</button>
+<button type="button" class="hub-filter-chip bg-zinc-900/80 text-zinc-300 border-zinc-800 px-2.5 py-1 rounded-lg border" data-hub="Eastside" aria-pressed="false">Eastside</button>
+<button type="button" class="hub-filter-chip bg-zinc-900/80 text-zinc-300 border-zinc-800 px-2.5 py-1 rounded-lg border" data-hub="Westside" aria-pressed="false">Westside</button>
+<button type="button" class="hub-filter-chip bg-zinc-900/80 text-zinc-300 border-zinc-800 px-2.5 py-1 rounded-lg border" data-hub="Arlington" aria-pressed="false">Arlington</button>
+<button type="button" class="hub-filter-chip bg-zinc-900/80 text-zinc-300 border-zinc-800 px-2.5 py-1 rounded-lg border" data-hub="LaVilla" aria-pressed="false">LaVilla</button>
+<button type="button" class="hub-filter-chip bg-zinc-900/80 text-zinc-300 border-zinc-800 px-2.5 py-1 rounded-lg border" data-hub="San Marco" aria-pressed="false">San Marco</button>
     </div>
   </div>
 
@@ -1082,6 +1077,15 @@ var web_default = `<!DOCTYPE html>
       document.querySelector('[data-day="all"]').click();document.querySelector('[data-category="all"]').click();document.querySelector('.hub-filter-chip[data-hub="all"]')?.click();
       setRadius(15);updateDiscovery();
     }
+    function showAllSavedListings(){
+      document.querySelector('.discovery-tab[data-section="local"]')?.click();
+      resetEventFilters();
+      discoveryDays=90;discoveryArea='florida';
+      document.getElementById('discoveryDates').value='90';
+      document.getElementById('discoveryArea').value='florida';
+      updateDiscovery();
+      showToast('Showing all saved listings: all areas, all types, next 90 days.');
+    }
     function renderDiscoveryDirectory(){
       const root=document.getElementById('discoveryDirectory'),links=document.getElementById('discoveryLinks');
       root.hidden=discoverySection==='local';links.replaceChildren();
@@ -1133,6 +1137,7 @@ var web_default = `<!DOCTYPE html>
       document.getElementById('discoveryArea').onchange=e=>{discoveryArea=e.target.value;updateDiscovery();};
       document.getElementById('discoverySport').onchange=e=>{discoverySport=e.target.value;updateDiscovery();};
       document.getElementById('resetFiltersBtn').onclick=resetEventFilters;
+      document.getElementById('showAllListingsBtn').onclick=showAllSavedListings;
       document.getElementById('recentlyAddedBtn').onclick=()=>{recentlyAddedOnly=!recentlyAddedOnly;deselectEvent();renderApp();};
       document.getElementById('discoveryOffer').onchange=()=>{renderDiscoveryDirectory();syncSavedButtons();};
       fetch('/api/discovery').then(r=>{if(!r.ok)throw Error();return r.json();}).then(d=>{discoveryDirectory=d.directory;renderDiscoveryDirectory();syncSavedButtons();}).catch(()=>{document.getElementById('discoveryCoverage').textContent='Official source links could not load. Retry shortly.';});
@@ -1295,10 +1300,10 @@ var web_default = `<!DOCTYPE html>
       const filtered = getFilteredEvents();
       sortEventListings(filtered, typeof eventsData === 'undefined' ? filtered : eventsData);
 
-      countBadge.textContent = filtered.length;
+      countBadge.textContent = filtered.length+' shown / '+eventsData.length+' saved';
       if(recentlyAddedOnly){if(heading)heading.textContent='Recently Added';feedRadiusSubtitle.title='First added within the past 7 days; newest first. Your other filters still apply.';}else{feedRadiusSubtitle.removeAttribute('title');}
-      radiusBannerText.textContent = \`\${filtered.length} listings \xB7 \${typeof discoveryArea==='undefined'||discoveryArea==='nearby'?activeRadiusMiles+'-mile map + unmapped regional events':discoveryArea==='florida'?'All Florida':'First Coast'}\`;
-      feedRadiusSubtitle.textContent = \`Next \${typeof discoveryDays==='undefined'?7:discoveryDays} days \xB7 \${typeof discoveryArea==='undefined'||discoveryArea==='nearby'?activeRadiusMiles+'-mile radius':discoveryArea==='florida'?'All Florida':'First Coast'} \xB7 unmapped listings labeled\`;
+      radiusBannerText.textContent = \`\${filtered.length} shown of \${eventsData.length} saved listings \xB7 \${typeof discoveryArea==='undefined'||discoveryArea==='nearby'?activeRadiusMiles+'-mile map + unmapped regional events':discoveryArea==='florida'?'All Florida':'First Coast'}\`;
+      feedRadiusSubtitle.textContent = \`Area: \${activeHubFilter==='all'?'All Areas':activeHubFilter} · Next \${typeof discoveryDays==='undefined'?7:discoveryDays} days \xB7 \${typeof discoveryArea==='undefined'||discoveryArea==='nearby'?activeRadiusMiles+'-mile radius':discoveryArea==='florida'?'All Florida':'First Coast'} \xB7 unmapped listings labeled\`;
 
       if(recentlyAddedOnly) feedRadiusSubtitle.textContent='Added in the past 7 days · Newest first · Other filters apply';
 
@@ -2152,10 +2157,10 @@ var web_default = `<!DOCTYPE html>
       document.querySelectorAll('.hub-filter-chip').forEach(chip => {
         chip.addEventListener('click', () => {
           document.querySelectorAll('.hub-filter-chip').forEach(c => {
-            c.classList.remove('active', 'bg-zinc-800', 'text-white', 'border-zinc-700');
+            c.setAttribute('aria-pressed','false');c.classList.remove('active', 'bg-zinc-800', 'text-white', 'border-zinc-700');
             c.classList.add('bg-zinc-900/80', 'text-zinc-300', 'border-zinc-800');
           });
-          chip.classList.add('active', 'bg-zinc-800', 'text-white', 'border-zinc-700');
+          chip.setAttribute('aria-pressed','true');chip.classList.add('active', 'bg-zinc-800', 'text-white', 'border-zinc-700');
           chip.classList.remove('bg-zinc-900/80', 'text-zinc-300', 'border-zinc-800');
 
           activeHubFilter = chip.dataset.hub;
@@ -21482,7 +21487,7 @@ var TRAINING = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta
 </style></head><body><div class="rotate"><div><h1>\u21BB Rotate your device</h1><p>Use landscape to train and use 904 Go Discover. Enable Auto-rotate if needed.</p></div></div><main><header><div><img src="/assets/brand/904-logo-v3.png" alt="904 Go Discover" width="200" style="display:block;max-width:45vw;height:auto;background:#f5fbfc;padding:8px;border-radius:10px"><small>Quick start</small></div><small id="step"></small></header><progress id="progress" max="11" value="1" aria-label="Training progress"></progress><article id="lesson"></article><p id="feedback" role="status" aria-live="polite"></p><nav><button id="back">Back</button><button id="next">Continue</button></nav><p><a href="/help">Help</a> \xB7 <a href="mailto:info@my904culture.com">Contact support</a></p></main><script>
 const lessons=[
 ['Welcome to 904 Go Discover','Discover live music, arts, festivals, sports, family activities and community gatherings across the First Coast. Mobile use requires landscape. Desktop users can use their normal browser window. This short course is required once per signed-in account.','<div class="demo">\u21BB Mobile: turn sideways<br>\u25A7 Desktop: open normally<br>\u2713 Complete the practice and three checks to unlock the app.</div>'],
-['Find your local radius','The app starts at 15 miles. Use search, categories and area filters to narrow listings. Choose Northside, Southside, Eastside or Westside for explicitly identified venues. Riverside, Arlington, LaVilla and San Marco remain separate choices. Increase the radius when exploring farther; area filters still respect your selected radius and day. Unknown areas remain in All Areas. Practice choosing the starting radius below.','<label>Practice: starting radius <select id="practiceRadius"><option value="">Choose\u2026</option><option>15</option><option>25</option><option>35</option><option>45</option></select> miles</label>'],
+['Find your local radius','The app starts at 15 miles. Use search, categories and area filters to narrow listings. Choose Northside, Southside, Eastside or Westside for explicitly identified venues. Riverside, Arlington, LaVilla and San Marco remain separate choices. Increase the radius when exploring farther; area filters still respect your selected radius and day. Unknown areas remain in All Areas. All county and neighborhood buttons remain visible. Show all saved listings clears the day, category, search and neighborhood filters and shows the next 90 days across all available regions. The counter distinguishes shown listings from the saved catalog. Practice choosing the starting radius below.','<label>Practice: starting radius <select id="practiceRadius"><option value="">Choose\u2026</option><option>15</option><option>25</option><option>35</option><option>45</option></select> miles</label>'],
 ['Choose a day','Weekday tabs always run Sunday through Saturday. Today has a colored outline; the selected day filters the results. Next 7 Days shows the full upcoming window. Times use Eastern Time.','<div class="demo"><div class="days"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div><p>Practice: choose a category.</p><select id="practiceCategory"><option value="">Choose\u2026</option><option>Live Music</option><option>Family Fun</option><option>Arts & Culture</option><option>Sports</option></select></div>'],
 ['Read the map and listings together','The map stays beside the listings while you scroll. Tap an event to inspect it; use View event for the organizer\u2019s page. A listing with Distance unavailable has no verified coordinates: it can appear in the list but cannot support a verified map distance or radius alert.','<div class="demo">\u25A7 Map stays visible \u2502 Event listings scroll<br><strong>Distance unavailable</strong> = location not verified for distance</div><label><input id="practiceUnmapped" type="checkbox"> I understand that an unmapped event has no verified distance.</label>'],
 ['Confirm before you go','Confirm the date, opening hours, venue, admission, age policy and cancellation information using the organizer\u2019s source link. Missing admission information does not mean free. Coverage is partial. Library, city and neighborhood community pages are monitored, but unreadable calendars and undated flyers need owner review. An empty area does not mean there are no events. Owners can open Neighborhood coverage to review source health and unassigned listings.','<div class="demo">Example: \u201CAdmission not supplied\u201D means check with the organizer.</div>'],
