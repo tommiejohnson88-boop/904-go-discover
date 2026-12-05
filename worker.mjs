@@ -511,16 +511,14 @@ var web_default = `<!DOCTYPE html>
     
     <!-- Left: Map Container -->
     <div id="mapViewContainer" class="flex-1 h-full relative transition-all duration-300">
-      <div id="map" class="w-full h-full z-0"></div>
-      <div id="radarSweepOverlay" class="hidden radar-sweep-active"></div>
-
-      <!-- Floating Map Status Badge -->
-      <div class="absolute top-4 left-4 z-10 flex flex-col gap-1.5 pointer-events-none">
-        <div class="flex items-center gap-2 rounded-full bg-zinc-950/90 backdrop-blur-md px-3.5 py-1.5 border border-zinc-800 shadow-xl text-xs font-medium text-zinc-200">
+      <div style="display:grid;grid-template-rows:auto minmax(0,1fr);height:100%">
+        <div class="flex items-center gap-2 bg-zinc-950 px-3.5 py-1.5 text-xs font-medium text-zinc-200">
           <span class="w-2 h-2 rounded-full bg-brand-teal-glow animate-pulse"></span>
           <span id="radiusBannerText">Showing 15-mile radius covering Jacksonville Core &amp; Beaches</span>
         </div>
+        <div id="map" class="w-full h-full z-0"></div>
       </div>
+      <div id="radarSweepOverlay" class="hidden radar-sweep-active"></div>
 
       <!-- Toast Notification Bubble -->
       <div id="toastNotification" class="absolute top-4 left-1/2 -translate-x-1/2 z-30 pointer-events-none opacity-0 -translate-y-4 transition-all duration-300">
