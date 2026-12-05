@@ -396,7 +396,7 @@ var web_default = `<!DOCTYPE html>
   <div id="discoveryControls" style="padding:8px 12px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;background:#101015;font-size:15px">
     <label>Dates <select id="discoveryDates" style="background:#27272a;padding:7px;border-radius:8px"><option value="7">Next 7 days</option><option value="30">Next 30 days</option><option value="90">Next 90 days</option></select></label>
     <label>Area <select id="discoveryArea" style="background:#27272a;padding:7px;border-radius:8px"><option value="nearby">Nearby radius + unmapped regional</option><option value="firstcoast">First Coast</option><option value="florida">All Florida</option></select></label>
-    <label id="sportTypeLabel" hidden>Sport <select id="discoverySport" style="background:#27272a;padding:7px;border-radius:8px"><option>All sports</option><option>NFL</option><option>College football</option><option>Hockey</option><option>Baseball</option><option>Basketball</option><option>Soccer</option><option>Wrestling / AEW</option><option>High school</option><option>Football</option></select></label>
+    <label id="sportTypeLabel" hidden>Sport <select id="discoverySport" style="background:#27272a;padding:7px;border-radius:8px"><option>All sports</option><option>NFL</option><option>College football</option><option>Hockey</option><option>Baseball</option><option>Basketball</option><option>Soccer</option><option>Wrestling / AEW</option><option value="High school">High school sports</option><option>College athletics</option><option>Football</option></select></label>
     <label id="offerTypeLabel" hidden>Browse <select id="discoveryOffer" style="background:#27272a;padding:7px;border-radius:8px"><option>All official pages</option><option>Offers</option><option>Tickets &amp; passes</option><option>Florida residents</option><option>Arcades &amp; entertainment</option><option>Golf</option><option>Go-karting</option><option>Bowling</option></select></label>
     <div id="discoveryUtility"><p id="discoveryNote" style="color:#a1a1aa">Nearby local events for the next seven days.</p><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="recentlyAddedBtn" type="button" aria-pressed="false" title="Listings first added in the past 7 days, newest first" style="min-height:36px;padding:7px 12px;border:1px solid #bfa546;border-radius:8px;color:#f4dc8a;white-space:nowrap">Recently Added <span id="recentlyAddedCount"></span></button><button id="showAllListingsBtn" type="button" style="min-height:36px;padding:7px 12px;border:1px solid #67e8f9;border-radius:8px;color:#a5f3fc">Show all saved listings</button><button id="resetFiltersBtn" type="button" style="min-height:36px;padding:7px 12px;border:1px solid #3f3f46;border-radius:8px;color:#e2e8f0">Reset filters</button></div></div>
   </div>
@@ -1059,7 +1059,7 @@ var web_default = `<!DOCTYPE html>
         if(ev.start&&Date.parse(ev.start)>end)return false;
         const cats=ev.categories||[ev.category];
         if(discoverySection==='concerts'&&!cats.includes('concerts')&&!cats.includes('live_music'))return false;
-        if(discoverySection==='sports'&&(!cats.includes('sports')||(discoverySport!=='All sports'&&ev.sport!==discoverySport)))return false;
+        if(discoverySection==='sports'&&(!cats.includes('sports')||(discoverySport!=='All sports'&&!(discoverySport==='High school'?ev.school_level==='High school':discoverySport==='College athletics'?ev.school_level==='College athletics':ev.sport===discoverySport))))return false;
         return true;
       });
     }
@@ -1210,7 +1210,7 @@ var web_default = `<!DOCTYPE html>
           const descMatch = ev.description.toLowerCase().includes(q);
           const tagsMatch = (ev.tags || []).some(t => t.toLowerCase().includes(q));
 
-          matchesSearch = titleMatch || locMatch || hubMatch || descMatch || tagsMatch;
+          matchesSearch = [ev.source,ev.school_level,ev.sport].some(v=>String(v||'').toLowerCase().includes(q)) || titleMatch || locMatch || hubMatch || descMatch || tagsMatch;
         }
 
         return withinRadius && matchesDay && matchesCategory && matchesHub && matchesSearch && (ignoreRecent || !recentlyAddedOnly || isNewListing(ev));
@@ -2825,6 +2825,44 @@ async function sponsorRoute(request, env, owner) {
 
 // worker/enrichment.js
 var OFFICIAL_HOSTS = /* @__PURE__ */ new Set(["www.visitjacksonville.com", "visitjacksonville.com", "www.ameliaisland.com", "ameliaisland.com", "www.visitstaugustine.com", "visitstaugustine.com", "exploreclay.com", "www.exploreclay.com", "www.jaguars.com", "www.miamidolphins.com", "www.buccaneers.com", "www.allelitewrestling.com", "www.mlb.com", "www.jaxevents.com", "arena.jaxevents.com", "www.dailysplace.com", "www.theamp.com", "everbankstadium.com", "www.hardrockstadium.com", "hardrockstadium.com", "raymondjamesstadium.com", "www.daveandbusters.com", "www.mainevent.com", "topgolf.com", "www.k1speed.com", "www.beachbowljax.com", "battfamilyfuncenter.com", "www.bowlero.com"]);
+const SCHOOL_CALENDARS = [
+  ['Duval district athletics','High school','https://www.duvalschools.org/o/athletics/events/','https://thrillshare-cmsv2.services.thrillshare.com/api/v4/o/24533/cms/events/generate_ical?filter_ids=&section_ids='],
+  ['Edward Waters University athletics','College athletics','https://ewutigerpride.com/calendar','https://ewutigerpride.com/calendar.ashx/calendar.ics'],
+  ['UNF Ospreys athletics','College athletics','https://unfospreys.com/calendar','https://unfospreys.com/calendar.ashx/calendar.ics'],
+  ['Edward Waters University campus activities','Campus','https://www.ew.edu/calendar/'],
+  ['UNF campus activities','Campus','https://events.unf.edu/'],
+  ['Bolles school athletics','High school','https://www.bolles.org/athletics-calendar'],
+  ['Episcopal School of Jacksonville athletics','High school','https://esj.org/esj-athletics/teams-and-schedules/']
+];
+async function scanSchoolCalendar([name,type,url,feed],start,end){
+  if(!feed){const result=await communityCalendar({name,key:name.toLowerCase().replace(/\W+/g,'-'),url,area:'Citywide',detail:/\/event\/|\/events\/|\/team\//},start,end,{fetchPage:async link=>readBounded(await fetchDoc(link)),documents,easternTime,clean:clean4,normalize:normalized});
+    if(type==='High school')result.events=result.events.filter(e=>/high school|varsity|\bJV\b/i.test(e.title)&&!/middle school/i.test(e.title));
+    return result;
+  }
+  const text=await readBounded(await fetchDoc(feed));
+  if(!text.includes('BEGIN:VCALENDAR'))throw Error('Schedule feed unavailable');
+  const events=[];
+  for(const block of text.replace(/\r?\n[ \t]/g,'').split('BEGIN:VEVENT').slice(1)){
+    const fields={};
+    for(const line of block.split('END:VEVENT')[0].split(/\r?\n/)){
+      const match=/^([A-Z]+)(?:;([^:]*))?:(.*)$/.exec(line);
+      if(match)fields[match[1]]={params:match[2]||'',value:match[3].replace(/\\([,;])/g,'$1').trim()};
+    }
+    function stamp(field){
+      const match=/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)(Z?)$/.exec(field?.value||'');
+      if(!match||(!match[7]&&field.params&&!/America\/New_York|Eastern Standard Time/i.test(field.params)))return null;
+      return easternTime(match[1]+'-'+match[2]+'-'+match[3]+'T'+match[4]+':'+match[5]+':'+match[6]+match[7]);
+    }
+    const from=stamp(fields.DTSTART),to=stamp(fields.DTEND),title=fields.SUMMARY?.value,location=fields.LOCATION?.value;
+    if(!from||!to||!title||!location||Date.parse(to)<=Date.parse(from)||Date.parse(to)<start||Date.parse(from)>end||fields.STATUS?.value==='CANCELLED'||fields.CLASS?.value==='PRIVATE')continue;
+    if(type==='High school'&&(!/high school|varsity|\bJV\b|\bHS\b/i.test(title+' '+location)||/middle school/i.test(title)))continue;
+    if(type==='College athletics'&&!/jacksonville|UNF Arena|Hodges Stadium|Harmon Stadium|Adams.Jenkins|Nathaniel Glover/i.test(location))continue;
+    events.push(normalized({id:'school-'+name.split(' ')[0]+'-'+encodeURIComponent(fields.UID?.value||title)+'-'+from,title,description:name+' · '+title,start:from,end:to,location_name:location,hub:'Jacksonville',source:name,source_url:url,tags:['Sports',type],category:'sports',lat:null,lng:null}));
+  }
+  return {events,truncated:false};
+}
+
+for(const [, ,url,feed] of SCHOOL_CALENDARS){OFFICIAL_HOSTS.add(new URL(url).hostname);if(feed)OFFICIAL_HOSTS.add(new URL(feed).hostname);}
 for (const source of COMMUNITY_SOURCES) OFFICIAL_HOSTS.add(new URL(source.url).hostname);
 for (const host of ["pac.jaxevents.com", "www.comedyzone.com", "www.alhambrajax.com", "sales.alhambrajax.com", "www.floridatheatre.com", "www.opct.info", "opct.booktix.com"]) OFFICIAL_HOSTS.add(host);
 for (const host of ["jaxlanes.com", "www.skatecityjax.com", "www.planetskaterollerrink.com", "funworks.com", "bravoz.com", "mythexperience.com", "jaxlive.com", "thealbatrossjax.com", "www.deccalive.com", "www.bluejayjax.com", "app.opendate.io", "www.dailysplace.com", "www.theamp.com", "celestiascoastalcuisine.com", "www.thecasbahcafe.com", "sandollarrestaurant.com", "www.palmsfishcamp.com", "mrchubbyswings.com", "elcabojacksonville.com", "www.enzas.net", "rsljax.com", "www.alientaco.net", "stringssportsbrewery.com", "stringssportsbrewery.com", "monkeysuncletavern.com", "mavijax.com", "www.cafesanmarco.com"]) OFFICIAL_HOSTS.add(host);
@@ -3315,6 +3353,7 @@ var DIRECTORY = [
   ["attractions", "Tickets & passes", "LEGOLAND Florida tickets & passes", "Winter Haven", "https://www.legoland.com/florida/tickets-passes/"],
   ["attractions", "Offers", "LEGOLAND Florida deals", "Winter Haven", "https://www.legoland.com/florida/deals/"]
 ].map(([section, type, name, city, url]) => ({ section, type, name, city, url, coverage: "Official source link; individual listings and offer terms may not be imported." }));
+DIRECTORY.push(...SCHOOL_CALENDARS.filter(([,type])=>type!=='Campus').map(([name,type,url])=>({name,type,url,section:'sports',city:'Jacksonville'})));
 DIRECTORY.push(...[...VENUES, ...PERFORMANCE_VENUES].map((v) => ({ ...v, section: "attractions", coverage: "Official venue link; individual listings and offer terms may not be imported." })));
 function discoveryEvent(e) {
   const title = e.title || "";
@@ -3324,7 +3363,9 @@ function discoveryEvent(e) {
     sport = name;
     break;
   }
-  return classifyEvent({ ...e, sport, day: e.day || (e.start ? new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "America/New_York" }).format(new Date(e.start)).toLowerCase() : "") });
+  const athletics=SCHOOL_CALENDARS.find(([name,type])=>name===e.source&&type!=='Campus');
+  const school_level=athletics?.[1]||(/high school|varsity|fhsaa/i.test(title)?'High school':null);
+  return classifyEvent({ ...e, school_level, sport: sport||athletics?.[1], day: e.day || (e.start ? new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "America/New_York" }).format(new Date(e.start)).toLowerCase() : "") });
 }
 var clean = (s) => String(s || "").replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 function easternTime(value) {
@@ -22450,6 +22491,7 @@ async function scan(batchIndex = 0) {
   sources.push(...PERFORMANCE_VENUES.map((v) => [v.name + " official", (start, end2) => performanceCalendar(v, start, end2)]));
   sources.push(...VENUES.map((v) => [v.name + " official", (start, end2) => venueCalendar(v, start, end2)]));
   sources.push(...COMMUNITY_SOURCES.map(source=>[source.name,(start,end)=>communityCalendar(source,start,Math.min(end,Date.now()+7*864e5),{fetchPage:async url=>readBounded(await fetchDoc(url)),documents,easternTime,clean:clean4,normalize:normalized})]));
+  sources.push(...SCHOOL_CALENDARS.map(source=>[source[0],(start,end)=>scanSchoolCalendar(source,start,end)]));
   const sourceNames = sources.map(([name]) => name), batchCount = sources.length;
   if (!Number.isInteger(batchIndex) || batchIndex < 0 || batchIndex >= batchCount) throw Error("Invalid scan batch.");
   const selectedSources = sources.slice(batchIndex, batchIndex + 1);
@@ -22863,7 +22905,7 @@ async function refreshStore(env, options = {}) {
     }
     const cursor = await getState(db, "scan_batch_cursor");
     const batchIndex = options.batchIndex ?? (Number.isInteger(cursor) && cursor >= 0 ? cursor : 0);
-    const sourceCount = 9 + PERFORMANCE_VENUES.length + VENUES.length + COMMUNITY_SOURCES.length;
+    const sourceCount = 9 + PERFORMANCE_VENUES.length + VENUES.length + COMMUNITY_SOURCES.length + SCHOOL_CALENDARS.length;
     if (!Number.isInteger(batchIndex) || batchIndex < 0 || batchIndex >= sourceCount) throw Error("Invalid scan batch.");
     // Advance before parsing: a runtime termination must not pin every future scan to one page.
     await setState(db,"scan_batch_cursor",(batchIndex+1)%sourceCount);
