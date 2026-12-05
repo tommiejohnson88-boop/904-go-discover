@@ -2834,6 +2834,163 @@ const SCHOOL_CALENDARS = [
   ['Bolles school athletics','High school','https://www.bolles.org/athletics-calendar'],
   ['Episcopal School of Jacksonville athletics','High school','https://esj.org/esj-athletics/teams-and-schedules/']
 ];
+const districtHighSchools = [
+ [
+  "A. Philip Randolph Career Academies",
+  "prhs",
+  24475
+ ],
+ [
+  "Alden Road Exceptional Student Center",
+  "aresc",
+  24332
+ ],
+ [
+  "Andrew Jackson High",
+  "ajhs",
+  24474
+ ],
+ [
+  "Atlantic Coast High School",
+  "achs",
+  24476
+ ],
+ [
+  "Baldwin Middle-High School",
+  "bhs",
+  24477
+ ],
+ [
+  "Bridge to Success Academy High",
+  "bshs",
+  24478
+ ],
+ [
+  "Darnell-Cookman School of the Medical Arts",
+  "dchs",
+  24479
+ ],
+ [
+  "Douglas Anderson School of the Arts",
+  "dahs",
+  24480
+ ],
+ [
+  "Duncan U. Fletcher High School",
+  "dfhs",
+  24481
+ ],
+ [
+  "Duval Virtual Instruction Academy",
+  "dvms",
+  24450
+ ],
+ [
+  "Edward H. White High School",
+  "ewhs",
+  24482
+ ],
+ [
+  "Englewood High School",
+  "ehs",
+  24483
+ ],
+ [
+  "First Coast High School",
+  "fchs",
+  24484
+ ],
+ [
+  "Frank H. Peterson Academies of Technology",
+  "fhp",
+  24485
+ ],
+ [
+  "Grand Park Education Center",
+  "gpc",
+  24486
+ ],
+ [
+  "Jean Ribault High School",
+  "jrhs",
+  24487
+ ],
+ [
+  "Mandarin High School",
+  "mhs",
+  24488
+ ],
+ [
+  "Marine Science Education Center",
+  "msec",
+  24489
+ ],
+ [
+  "Mt. Herman Exceptional Student Center",
+  "hesc",
+  24385
+ ],
+ [
+  "Oak Hill Academy",
+  "ohas",
+  24391
+ ],
+ [
+  "Palm Avenue Exceptional Student Center",
+  "phes",
+  24394
+ ],
+ [
+  "Paxon School For Advanced Studies",
+  "psa",
+  24490
+ ],
+ [
+  "Riverside High School",
+  "rhs",
+  24491
+ ],
+ [
+  "Samuel Wolfson School for Advanced Studies",
+  "swhs",
+  24492
+ ],
+ [
+  "Sandalwood High School",
+  "shs",
+  24493
+ ],
+ [
+  "Stanton College Preparatory School",
+  "schs",
+  24494
+ ],
+ [
+  "Terry Parker High School",
+  "tphs",
+  24495
+ ],
+ [
+  "Westside High School",
+  "wehs",
+  24496
+ ],
+ [
+  "William M. Raines High School",
+  "wmhs",
+  24497
+ ]
+];
+for(const [school,alias,id] of districtHighSchools){
+  SCHOOL_CALENDARS.push([school+' athletics','High school','https://www.duvalschools.org/o/'+alias+'/events/','https://thrillshare-cmsv2.services.thrillshare.com/api/v4/o/'+id+'/cms/events/generate_ical?filter_ids=&section_ids=']);
+}
+SCHOOL_CALENDARS.push(
+  ['Bishop Kenny High School athletics','High school','https://www.bishopkenny.org/athletics'],
+  ['Providence School athletics','High school','https://www.prov.org/athletics/teams-schedules/'],
+  ['Bishop Snyder High School athletics','High school','https://www.bishopsnyder.org/athletics/calendar'],
+  ['University Christian School athletics','High school','https://www.ucsjax.com/athletics']
+);
+const schoolContest = /\b(?:vs\.?|versus|varsity|football|flag football|baseball|softball|basketball|soccer|volleyball|lacrosse|tennis|golf|swimming|diving|track|cross country|wrestling|bowling|weightlifting|cheerleading|water polo|ice hockey|rowing|pickleball|beach volleyball)\b/i;
 async function scanSchoolCalendar([name,type,url,feed],start,end){
   if(!feed){const result=await communityCalendar({name,key:name.toLowerCase().replace(/\W+/g,'-'),url,area:'Citywide',detail:/\/event\/|\/events\/|\/team\//},start,end,{fetchPage:async link=>readBounded(await fetchDoc(link)),documents,easternTime,clean:clean4,normalize:normalized});
     if(type==='High school')result.events=result.events.filter(e=>/high school|varsity|\bJV\b/i.test(e.title)&&!/middle school/i.test(e.title));
@@ -2855,9 +3012,10 @@ async function scanSchoolCalendar([name,type,url,feed],start,end){
     }
     const from=stamp(fields.DTSTART),to=stamp(fields.DTEND),title=fields.SUMMARY?.value,location=fields.LOCATION?.value;
     if(!from||!to||!title||!location||Date.parse(to)<=Date.parse(from)||Date.parse(to)<start||Date.parse(from)>end||fields.STATUS?.value==='CANCELLED'||fields.CLASS?.value==='PRIVATE')continue;
-    if(type==='High school'&&(!/high school|varsity|\bJV\b|\bHS\b/i.test(title+' '+location)||/middle school/i.test(title)))continue;
+    if(type==='High school'&&name!=='Duval district athletics'&&(!schoolContest.test(title)||/middle school|tryouts?|practice|parent meeting/i.test(title)))continue;
+    if(type==='High school'&&name==='Duval district athletics'&&(!/high school|varsity|\bJV\b|\bHS\b/i.test(title+' '+location)||/middle school/i.test(title)))continue;
     if(type==='College athletics'&&!/jacksonville|UNF Arena|Hodges Stadium|Harmon Stadium|Adams.Jenkins|Nathaniel Glover/i.test(location))continue;
-    events.push(normalized({id:'school-'+name.split(' ')[0]+'-'+encodeURIComponent(fields.UID?.value||title)+'-'+from,title,description:name+' · '+title,start:from,end:to,location_name:location,hub:'Jacksonville',source:name,source_url:url,tags:['Sports',type],category:'sports',lat:null,lng:null}));
+    events.push(normalized({id:'school-'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+encodeURIComponent(fields.UID?.value||title)+'-'+from,title,description:name+' · '+title,start:from,end:to,location_name:location,hub:'Jacksonville',source:name,source_url:url,tags:['Sports',type],category:'sports',lat:null,lng:null}));
   }
   return {events,truncated:false};
 }
